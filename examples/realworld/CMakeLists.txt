@@ -42,3 +42,11 @@ if(CPP26_STREAM_BUILD_TESTS)
     set_target_properties(test_realworld_api PROPERTIES CXX_EXTENSIONS OFF)
     gtest_discover_tests(test_realworld_api)
 endif()
+
+# Wave 3: executable HTTP/1.1 RealWorld server — ties the InMemory repository
+# adapters + api route bindings to the cpp26_stream::http1 transport adapter.
+# `--port` (default 8080); SIGINT/SIGTERM handled inside Http1Server.
+add_executable(realworld_http1_server src/main_http1.cpp)
+target_link_libraries(realworld_http1_server PRIVATE cpp26_stream::http1 realworld_api)
+target_compile_features(realworld_http1_server PRIVATE cxx_std_26)
+set_target_properties(realworld_http1_server PROPERTIES CXX_EXTENSIONS OFF)
