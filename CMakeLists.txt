@@ -49,6 +49,10 @@ if(TAIPAN_BUILD_EXAMPLES AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/examples/realwo
     add_subdirectory(examples/realworld)
 endif()
 
+if(TAIPAN_BUILD_EXAMPLES AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/examples/quickstart/CMakeLists.txt")
+    add_subdirectory(examples/quickstart)
+endif()
+
 # Правила установки/экспорта целей для подключения через FetchContent:
 # потребители делают find_package(taipan) или include() построенного
 # taipan-targets.cmake и линкуют taipan::codec / taipan::core /

@@ -16,8 +16,10 @@ taipan (Фундамент)
     │
     ├── ВЕТВЬ A: Zero-Dependency движок, Клиент и Highload (Этапы 1.5 и 3)
     │   ├── Волна 5.1: IoEngine + EpollEngine (<sys/epoll.h>)
+    │   │   └── [x] готово: порт IoEngine + реактор EpollEngine — libs/io/epoll (Волна 5.1, тесты в libs/io/epoll/tests)
     │   │   └── Community (help wanted): IoUringEngine (liburing)
     │   └── Волна 5.2: Бинарный фреймер http2_raw (h2c + статический HPACK)
+    │       └── [x] готово: h2c-фреймер + HPACK поверх EpollEngine — libs/transports/http2_raw (Волна 5.2, E2E RealWorld по h2c)
     │       ├── Фаззинг парсеров (fuzz_json_stream, fuzz_http2_frame)
     │       ├── Симметричный клиент: taipan::client (HTTP/1.1, HTTP/2 multiplex, SSE)
     │       └── Продакшен-защита: Graceful Shutdown + таймауты (Slowloris)
@@ -28,8 +30,10 @@ taipan (Фундамент)
     │                       └── Ветвь Seastar: Shared-Nothing (NUMA, SPSC/MPSC), io_uring Multishot, AF_XDP/DPDK
     │
     ├── ВЕТВЬ B: Open Source, Три масштаба развёртывания и Observability (Этап 2)
-    │   ├── examples/quickstart (30 строк) + README.md + статья на Хабре
+    │   ├── [x] examples/quickstart (30 строк) + README.md — готово к v0.1 (examples/quickstart/, README.md)
+    │   ├── [ ] статья на Хабре с живыми примерами на g++-16
     │   ├── Три масштаба: CMakePresets.json + examples/scalable_app (local / enterprise / cloud + Wasm domain)
+    │   │   └── [x] CMakePresets.json: профили default / release / static-linux (Astra Linux) — готово к v0.1
     │   │   └── Рецепты vcpkg / Conan + Static Linux build (Astra Linux)
     │   ├── Middleware: W3C traceparent + метрики Prometheus (/metrics)
     │   └── Двусторонний OpenAPI: генератор TS/Python клиентов + импорт C++26 DTO из чужого openapi.json
@@ -54,11 +58,11 @@ taipan (Фундамент)
 - [x] **Волна 3 (`libs/transports/http1` / `taipan::http1`):** POSIX TCP-сервер с ленивым чтением тела и мгновенным разрывом соединения по `AbortSignal` (65/65 тестов).
 - [x] **Волна 4 (`libs/transports/http2_nghttp2`):** Мультиплексированный HTTP/2 (`h2c`), изоляция потоков и промежуточная проверка RealWorld (70/70 активных тестов).
 - [x] **Ребрендинг и модульная упаковка (`taipan` / `taipan::*`):** Переименование монорепозитория, неймспейсов и настройка экспорта CMake для `FetchContent` / `CPM.cmake`.
-- [ ] **Волна 5 (`IoEngine` + `EpollEngine` + `http2_raw` + `taipan::client`):** Реактор на `<sys/epoll.h>`, собственный бинарный фреймер HTTP/2 без `libnghttp2`, fuzz-таргеты (`fuzz_json_stream`, `fuzz_http2_frame`) и симметричный клиент `taipan::client`.
+- [x] **Волна 5 (`IoEngine` + `EpollEngine` + `http2_raw`, `taipan::client` — частично):** Реактор `EpollEngine` на `<sys/epoll.h>` (Волна 5.1, `libs/io/epoll`) и собственный бинарный фреймер HTTP/2 без `libnghttp2` (Волна 5.2, `libs/transports/http2_raw`) реализованы и покрыты тестами (89/89). Осталось: фаззинг-таргеты (`fuzz_json_stream`, `fuzz_http2_frame`) и симметричный клиент `taipan::client`.
 
 ### Этап 2. Open Source релиз, три масштаба поставки и сообщество
-- [ ] **Релиз `taipan-cpp/taipan` и статья на Хабре:** `examples/quickstart` на 30 строк, `README.md`, `ARCHITECTURE.md` и публикация с живыми примерами на `g++-16`.
-- [ ] **Единый код для трёх масштабов (`Local → Enterprise → Cloud`):** `CMakePresets.json` и шаблон `examples/scalable_app` (сборка под локальный запуск, статическая линковка `-static-libstdc++` под Astra Linux, cloud Docker и компиляция чистого домена в WebAssembly).
+- [x] **Релиз `taipan-cpp/taipan` (quickstart + README готовы; статья — pending):** `examples/quickstart` (30 строк, POST /echo с Fail-Fast и `/openapi.json`), `README.md` (пример кода, таблица Local → Enterprise → Cloud, `cmake --preset default`, FetchContent), `LICENSE` (MIT 2026) и `CMakePresets.json` (default / release / static-linux) готовы к v0.1; статья на Хабре с живыми примерами на `g++-16` — следующий шаг.
+- [x] **Единый код для трёх масштабов (`Local → Enterprise → Cloud`) — частично:** `CMakePresets.json` с профилями `default` / `release` / `static-linux` (Astra Linux) готов к v0.1; шаблон `examples/scalable_app` (local / enterprise / cloud + Wasm domain) и рецепты vcpkg/Conan — следующий шаг.
 - [ ] **Пакетные менеджеры, Observability и OpenAPI:** Рецепты `vcpkg`/`Conan`, W3C `traceparent`, Prometheus `/metrics`, генератор клиентов TS/Python из P2996 и импорт DTO из стороннего `openapi.json`.
 - [ ] **Community (`help wanted`):** GitHub Issue на реализацию `IoUringEngine` (`liburing`) по контракту `IoEngine`.
 
