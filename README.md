@@ -3,7 +3,7 @@
 **`taipan`** is a modular, zero-dependency web microframework for C++26: streaming JSON parsing on C++20
 coroutines, static reflection (`P2996`) and structural annotations (`P3394`) for declarative DTO mapping,
 Fail-Fast validation, and automatic `/openapi.json` generation — built around **DDD (Ports & Adapters)**
-and **IDD (Interface-Driven Development)** so one codebase runs at three scales, **Local → Enterprise → Cloud**.
+and **IDD (Intent-Driven & Interface-Driven Development)** so one codebase runs at three scales, **Local → Enterprise → Cloud**.
 
 The sterile core (`taipan::codec`, `taipan::core`) knows nothing about OS sockets, epoll/io_uring or any
 particular HTTP version; concrete adapters (`EpollEngine`/`IoUringEngine`, `taipan::http1`,
