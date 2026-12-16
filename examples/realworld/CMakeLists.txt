@@ -51,13 +51,10 @@ target_link_libraries(realworld_http1_server PRIVATE taipan::http1 realworld_api
 target_compile_features(realworld_http1_server PRIVATE cxx_std_26)
 set_target_properties(realworld_http1_server PROPERTIES CXX_EXTENSIONS OFF)
 
-# Wave 4: executable HTTP/2 (h2c) RealWorld server — wires the same
-# InMemory repository adapters + api route bindings to the
-# taipan::http2_nghttp2 transport adapter (libnghttp2, prior-knowledge
-# h2c). `--port` (default 8080); SIGINT/SIGTERM handled inside Http2Server.
-if(TAIPAN_ENABLE_HTTP2_NGHTTP2)
-    add_executable(realworld_http2_server src/main_http2.cpp)
-    target_link_libraries(realworld_http2_server PRIVATE taipan::http2_nghttp2 realworld_api)
-    target_compile_features(realworld_http2_server PRIVATE cxx_std_26)
-    set_target_properties(realworld_http2_server PROPERTIES CXX_EXTENSIONS OFF)
-endif()
+# Wave 5.2: executable HTTP/2 (h2c) RealWorld server — taipan::http2 (zero-
+# dependency binary framer + HPACK over EpollEngine). `--port` (default 8080);
+# SIGINT/SIGTERM handled inside Http2Server.
+add_executable(realworld_http2_server src/main_http2.cpp)
+target_link_libraries(realworld_http2_server PRIVATE taipan::http2 realworld_api)
+target_compile_features(realworld_http2_server PRIVATE cxx_std_26)
+set_target_properties(realworld_http2_server PROPERTIES CXX_EXTENSIONS OFF)

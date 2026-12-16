@@ -7,7 +7,7 @@
 // to taipan::http2::Http2Server (Wave-4 transport adapter). Port
 // via `--port` (default 8080); the adapter owns SIGINT/SIGTERM shutdown.
 
-#include "taipan/http2_nghttp2/server.hpp"
+#include "taipan/http2/server.hpp"
 #include "taipan/web/ports.hpp"
 #include "taipan/web/router.hpp"
 

@@ -233,7 +233,6 @@ void EpollEngine::run()
             }
             const int fd = events[i].data.fd;
             (void)::epoll_ctl(epoll_fd_, EPOLL_CTL_DEL, fd, nullptr); // best-effort: drop interest once fired
-            std::fprintf(stderr, "[run] event fd=%d pending=%zu\n", fd, waits_.count(fd));
             std::vector<WaitEntry> snapshot;
             {
                 std::lock_guard lock(mutex_);

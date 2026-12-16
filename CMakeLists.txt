@@ -13,7 +13,6 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(TAIPAN_BUILD_TESTS "Build unit and integration tests" ON)
 option(TAIPAN_BUILD_EXAMPLES "Build RealWorld example application" ON)
-option(TAIPAN_ENABLE_HTTP2_NGHTTP2 "Build HTTP/2 transport adapter via libnghttp2" ON)
 
 # Санитайзеры в режиме Debug
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all")
@@ -42,8 +41,8 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libs/transports/http1/CMakeLists.txt")
     add_subdirectory(libs/transports/http1)
 endif()
 
-if(TAIPAN_ENABLE_HTTP2_NGHTTP2 AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libs/transports/http2_nghttp2/CMakeLists.txt")
-    add_subdirectory(libs/transports/http2_nghttp2)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libs/transports/http2_raw/CMakeLists.txt")
+    add_subdirectory(libs/transports/http2_raw)
 endif()
 
 if(TAIPAN_BUILD_EXAMPLES AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/examples/realworld/CMakeLists.txt")
@@ -55,7 +54,7 @@ endif()
 # taipan-targets.cmake и линкуют taipan::codec / taipan::core /
 # taipan::http1 / taipan::http2_nghttp2 (ALIAS-таргеты, готовы к выносу
 # в отдельные репозитории — AGENTS.md).
-install(TARGETS codec core http1 http2_nghttp2 taipan_io_epoll
+install(TARGETS codec core http1 http2_raw taipan_io_epoll
     EXPORT taipan-targets
 )
 install(EXPORT taipan-targets
@@ -68,6 +67,6 @@ install(DIRECTORY
     libs/web_core/include/taipan
     libs/io/epoll/include/taipan
     libs/transports/http1/include/taipan
-    libs/transports/http2_nghttp2/include/taipan
+    libs/transports/http2_raw/include/taipan
     DESTINATION include
 )
