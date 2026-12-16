@@ -13,7 +13,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 option(CPP26_STREAM_BUILD_TESTS "Build unit and integration tests" ON)
 option(CPP26_STREAM_BUILD_EXAMPLES "Build RealWorld example application" ON)
-option(CPP26_STREAM_ENABLE_HTTP2_NGHTTP2 "Build HTTP/2 transport adapter via libnghttp2" OFF)
+option(CPP26_STREAM_ENABLE_HTTP2_NGHTTP2 "Build HTTP/2 transport adapter via libnghttp2" ON)
 
 # Санитайзеры в режиме Debug
 set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all")
