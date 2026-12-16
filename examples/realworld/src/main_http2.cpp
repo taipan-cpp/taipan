@@ -4,12 +4,12 @@
 //
 // Wires InMemoryUserRepository / InMemoryArticleRepository (Wave-2 persistence
 // adapter) + realworld::api::register_realworld_routes (router binding, Wave 2)
-// to cpp26_stream::http2_nghttp2::Http2Server (Wave-4 transport adapter). Port
+// to taipan::http2::Http2Server (Wave-4 transport adapter). Port
 // via `--port` (default 8080); the adapter owns SIGINT/SIGTERM shutdown.
 
-#include "cpp26_stream/http2_nghttp2/server.hpp"
-#include "cpp26_stream/web/ports.hpp"
-#include "cpp26_stream/web/router.hpp"
+#include "taipan/http2_nghttp2/server.hpp"
+#include "taipan/web/ports.hpp"
+#include "taipan/web/router.hpp"
 
 #include "realworld/api/routes.hpp"
 #include "realworld/core/in_memory.hpp"
@@ -38,10 +38,10 @@ int main(int argc, char* argv[])
     auto users = std::make_shared<realworld::core::InMemoryUserRepository>();
     auto articles = std::make_shared<realworld::core::InMemoryArticleRepository>();
 
-    cpp26_stream::web::Router router;
+    taipan::core::Router router;
     realworld::api::register_realworld_routes(router, users, articles);
 
-    cpp26_stream::http2_nghttp2::Http2Server server{router};
+    taipan::http2::Http2Server server{router};
     server.start(static_cast<std::uint16_t>(port));
     std::cout << "realworld_http2_server: listening on 127.0.0.1:" << server.bound_port() << "\n";
 

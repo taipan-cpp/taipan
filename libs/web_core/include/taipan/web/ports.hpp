@@ -7,10 +7,10 @@
 // headers here (<sys/socket.h>, <netinet/in.h>, <nghttp2/...>) — the invariant
 // from INTENTS.md §2 — only <coroutine>/<span>/<functional>.
 
-#ifndef CPP26_STREAM_WEB_PORTS_HPP
-#define CPP26_STREAM_WEB_PORTS_HPP
+#ifndef TAIPAN_WEB_PORTS_HPP
+#define TAIPAN_WEB_PORTS_HPP
 
-#include "cpp26_stream/codec/generator.hpp"
+#include "taipan/codec/generator.hpp"
 
 #include <cstdint>
 #include <expected>
@@ -22,7 +22,7 @@
 #include <string_view>
 #include <utility>
 
-namespace cpp26_stream::web {
+namespace taipan::core {
 
 // --- HTTP method (transport-agnostic vocabulary; no socket knowledge) ------
 enum class HttpMethod { Get, Post, Put, Delete, Patch };
@@ -88,7 +88,7 @@ struct RequestHead {
 // The inbound body as a pull-model chunk stream — the exact input type the
 // streaming JSON lexer (`codec::json_lex`) consumes. No transport owns it;
 // adapters supply the concrete Generator implementation.
-using ByteStream = cpp26_stream::codec::Generator<std::span<const char>>;
+using ByteStream = taipan::codec::Generator<std::span<const char>>;
 
 // --- Abort -----------------------------------------------------------------
 // ValidationFailed — request body parsed but failed Fail-Fast validation
@@ -132,6 +132,6 @@ struct HandlerError {
 template <typename T>
 using HandlerResult = std::expected<T, HandlerError>;
 
-} // namespace cpp26_stream::web
+} // namespace taipan::core
 
-#endif // CPP26_STREAM_WEB_PORTS_HPP
+#endif // TAIPAN_WEB_PORTS_HPP

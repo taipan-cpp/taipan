@@ -2,14 +2,14 @@
 #
 # Drives Router::dispatch(...) purely in memory: RequestHead + ByteStream
 # chunks + a recording AbortSignal, no sockets. Reflection rungs are active in
-# THIS TU via the web_core INTERFACE -freflection propagation.
+# THIS TU via the core INTERFACE -freflection propagation.
 
 cmake_minimum_required(VERSION 3.30)
 
 add_executable(test_web_core test_web_core.cpp)
 
 target_link_libraries(test_web_core PRIVATE
-    web_core
+    core
     GTest::gtest_main
 )
 

@@ -4,15 +4,15 @@
 // Single-dispatch `detail::to_json_impl<T>(const T&, std::string&)` (if constexpr
 // ladder: scalar -> optional -> vector -> reflected struct), so overload
 // resolution never fights with a fallback primary template. The struct rung
-// needs -freflection in the consumer TU (`CPP26_STREAM_CODEC_HAS_REFLECTION`);
+// needs -freflection in the consumer TU (`TAIPAN_CODEC_HAS_REFLECTION`);
 // without the flag it compiles but only accepts scalar/optional/vector types.
 //
 // Pure header; no networking includes (INTENTS.md §2).
 
-#ifndef CPP26_STREAM_CODEC_TO_JSON_HPP
-#define CPP26_STREAM_CODEC_TO_JSON_HPP
+#ifndef TAIPAN_CODEC_TO_JSON_HPP
+#define TAIPAN_CODEC_TO_JSON_HPP
 
-#include "cpp26_stream/codec/reflect_utils.hpp"
+#include "taipan/codec/reflect_utils.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -21,11 +21,11 @@
 #include <type_traits>
 #include <vector>
 
-#if CPP26_STREAM_CODEC_HAS_REFLECTION
+#if TAIPAN_CODEC_HAS_REFLECTION
 #include <meta>
 #endif
 
-namespace cpp26_stream::codec {
+namespace taipan::codec {
 
 template <typename T>
 [[nodiscard]] auto to_json(const T& value) -> std::string;
@@ -93,7 +93,7 @@ void to_json_impl(const T& value, std::string& out)
         out += ']';
     } else {
         // reflected struct rung — compiles only in a TU with -freflection.
-#if CPP26_STREAM_CODEC_HAS_REFLECTION
+#if TAIPAN_CODEC_HAS_REFLECTION
         constexpr auto members = std::meta::reflect_constant_array(
             std::meta::nonstatic_data_members_of(^^T, std::meta::access_context::current()));
         out += '{';
@@ -126,6 +126,6 @@ template <typename T>
     return out;
 }
 
-} // namespace cpp26_stream::codec
+} // namespace taipan::codec
 
-#endif // CPP26_STREAM_CODEC_TO_JSON_HPP
+#endif // TAIPAN_CODEC_TO_JSON_HPP

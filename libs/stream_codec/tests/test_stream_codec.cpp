@@ -15,13 +15,13 @@
 // -freflection flag (propagated through target_link_libraries). No networking
 // headers (INTENTS.md §2).
 
-#include "cpp26_stream/codec/annotations.hpp"
-#include "cpp26_stream/codec/event_stream.hpp"
-#include "cpp26_stream/codec/generator.hpp"
-#include "cpp26_stream/codec/json_lexer.hpp"
-#include "cpp26_stream/codec/parse_into.hpp"
-#include "cpp26_stream/codec/reflect_utils.hpp"
-#include "cpp26_stream/codec/to_json.hpp"
+#include "taipan/codec/annotations.hpp"
+#include "taipan/codec/event_stream.hpp"
+#include "taipan/codec/generator.hpp"
+#include "taipan/codec/json_lexer.hpp"
+#include "taipan/codec/parse_into.hpp"
+#include "taipan/codec/reflect_utils.hpp"
+#include "taipan/codec/to_json.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -32,15 +32,15 @@
 
 #include <gtest/gtest.h>
 
-using namespace cpp26_stream::codec;
+using namespace taipan::codec;
 
 // --- fixtures: annotated DTOs (namespace scope — g++-16 splices of local
 //     class members via `obj.[:m:]` are not supported inside function bodies;
 //     the parse path is exercised the same way the library consumers use it) --
 
 struct UserPayload {
-    [[=cpp26_stream::openapi::min_length{3}]] std::string username;
-    [[=cpp26_stream::openapi::min_val{0}, =cpp26_stream::openapi::max_val{150}]] std::optional<int> age;
+    [[=taipan::openapi::min_length{3}]] std::string username;
+    [[=taipan::openapi::min_val{0}, =taipan::openapi::max_val{150}]] std::optional<int> age;
 };
 
 struct RegisterUserRequest { UserPayload user; };
@@ -58,23 +58,23 @@ struct Profile {
 struct EmptyDoc { std::optional<int> nothing; };
 
 struct MaxLen2 {
-    [[=cpp26_stream::openapi::max_length{2}]] std::string name;
+    [[=taipan::openapi::max_length{2}]] std::string name;
 };
 
 struct IntMin10 {
-    [[=cpp26_stream::openapi::min_val{10}]] int score;
+    [[=taipan::openapi::min_val{10}]] int score;
 };
 
 struct IntMax100 {
-    [[=cpp26_stream::openapi::max_val{100}]] int score;
+    [[=taipan::openapi::max_val{100}]] int score;
 };
 
 struct IntRange0_150 {
-    [[=cpp26_stream::openapi::min_val{0}, =cpp26_stream::openapi::max_val{150}]] std::optional<int> age;
+    [[=taipan::openapi::min_val{0}, =taipan::openapi::max_val{150}]] std::optional<int> age;
 };
 
 struct IntRange0_150Plain {
-    [[=cpp26_stream::openapi::min_val{0}, =cpp26_stream::openapi::max_val{150}]] int age;
+    [[=taipan::openapi::min_val{0}, =taipan::openapi::max_val{150}]] int age;
 };
 
 // --- helpers ---------------------------------------------------------------

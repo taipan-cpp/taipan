@@ -13,7 +13,7 @@
 //       TUs without -freflection);
 //   (B) g++-16 `-freflection` active (announced as __cpp_impl_reflection in
 //       this toolchain; __cpp_reflection and the CMake-pushed
-//       CPP26_STREAM_CODEC_REFLECTION are also honoured). The AGENTS.md-verified
+//       TAIPAN_CODEC_REFLECTION are also honoured). The AGENTS.md-verified
 //       patterns (verified again with .probe/probe4.cpp on this exact toolchain;
 //       namespace-scope promoted arrays + `template for` over them are REJECTED
 //       by g++-16 trunk r16-8246 — "expected unqualified-id before ':'"):
@@ -37,10 +37,10 @@
 // that reflect_utils defines (no second promotion, no shadow names).
 // (A)+(B) keep identical signatures in both builds; ODR-safe.
 
-#ifndef CPP26_STREAM_CODEC_REFLECT_UTILS_HPP
-#define CPP26_STREAM_CODEC_REFLECT_UTILS_HPP
+#ifndef TAIPAN_CODEC_REFLECT_UTILS_HPP
+#define TAIPAN_CODEC_REFLECT_UTILS_HPP
 
-#include "cpp26_stream/codec/annotations.hpp"
+#include "taipan/codec/annotations.hpp"
 
 #include <array>
 #include <cstddef>
@@ -49,7 +49,7 @@
 #include <type_traits>
 #include <vector>
 
-namespace cpp26_stream::codec::reflect {
+namespace taipan::codec::reflect {
 
 // --- (A) container-shape traits --------------------------------------------
 template <typename T, typename = void>
@@ -88,17 +88,17 @@ struct mapped_type<std::vector<U, A>> { using type = U; };
 template <typename T>
 using mapped_type_t = typename mapped_type<std::remove_cvref_t<T>>::type;
 
-} // namespace cpp26_stream::codec::reflect
+} // namespace taipan::codec::reflect
 
-#if defined(__cpp_impl_reflection) || defined(__cpp_reflection) || defined(CPP26_STREAM_CODEC_REFLECTION)
-#define CPP26_STREAM_CODEC_HAS_REFLECTION 1
+#if defined(__cpp_impl_reflection) || defined(__cpp_reflection) || defined(TAIPAN_CODEC_REFLECTION)
+#define TAIPAN_CODEC_HAS_REFLECTION 1
 #endif
 
-#if CPP26_STREAM_CODEC_HAS_REFLECTION
+#if TAIPAN_CODEC_HAS_REFLECTION
 
 #include <meta>
 
-namespace cpp26_stream::codec::reflect {
+namespace taipan::codec::reflect {
 
 // Single promotion point for the member list of T. g++-16 rejects the
 // namespace-scope promoted array + `template for` over it; the local
@@ -170,11 +170,11 @@ template <typename T>
     return result;
 }
 
-} // namespace cpp26_stream::codec::reflect
+} // namespace taipan::codec::reflect
 
 #else
 
-namespace cpp26_stream::codec::reflect {
+namespace taipan::codec::reflect {
 
 template <typename T>
 inline constexpr std::size_t field_count_v = 0;
@@ -203,8 +203,8 @@ template <typename T>
     return "";
 }
 
-} // namespace cpp26_stream::codec::reflect
+} // namespace taipan::codec::reflect
 
 #endif
 
-#endif // CPP26_STREAM_CODEC_REFLECT_UTILS_HPP
+#endif // TAIPAN_CODEC_REFLECT_UTILS_HPP

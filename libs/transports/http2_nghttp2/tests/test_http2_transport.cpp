@@ -14,12 +14,12 @@
 //     Stream 3 concurrently sends a valid POST /api/users and successfully
 //     receives 201 Created — the TCP connection is NOT torn down.
 
-#include "cpp26_stream/http2_nghttp2/server.hpp"
+#include "taipan/http2_nghttp2/server.hpp"
 
-#include "cpp26_stream/codec/generator.hpp"
-#include "cpp26_stream/codec/json_lexer.hpp"
-#include "cpp26_stream/codec/parse_into.hpp"
-#include "cpp26_stream/web/ports.hpp"
+#include "taipan/codec/generator.hpp"
+#include "taipan/codec/json_lexer.hpp"
+#include "taipan/codec/parse_into.hpp"
+#include "taipan/web/ports.hpp"
 
 #include "realworld/api/routes.hpp"
 #include "realworld/core/dto.hpp"
@@ -50,9 +50,9 @@
 #include <gtest/gtest.h>
 #include <nghttp2/nghttp2.h>
 
-namespace web = cpp26_stream::web;
+namespace web = taipan::core;
 namespace core = realworld::core;
-namespace codec = cpp26_stream::codec;
+namespace codec = taipan::codec;
 
 // --- socket helpers (raw POSIX; this TU is the transport test layer) -----------
 
@@ -279,7 +279,7 @@ static auto h2_pump_until(H2Client& c, std::function<bool()> pred,
             const uint8_t* data = nullptr;
             const auto n = ::nghttp2_session_mem_send2(c.session, &data);
             if (n > 0) {
-                if (!cpp26_stream::http2_nghttp2::send_all(c.fd, data, static_cast<std::size_t>(n))) {
+                if (!taipan::http2::send_all(c.fd, data, static_cast<std::size_t>(n))) {
                     return false;
                 }
             } else {
@@ -380,7 +380,7 @@ static auto h2_submit_request(H2Client& c, std::string_view method, std::string_
         for (;;) {
             const auto n = ::nghttp2_session_mem_send2(c.session, &data);
             if (n <= 0) break;
-            if (!cpp26_stream::http2_nghttp2::send_all(c.fd, data, static_cast<std::size_t>(n))) break;
+            if (!taipan::http2::send_all(c.fd, data, static_cast<std::size_t>(n))) break;
         }
     }
     {
@@ -472,7 +472,7 @@ class Http2RealWorld : public ::testing::Test {
     std::shared_ptr<core::InMemoryUserRepository> users_;
     std::shared_ptr<core::InMemoryArticleRepository> articles_;
     web::Router router_;
-    cpp26_stream::http2_nghttp2::Http2Server server_{router_};
+    taipan::http2::Http2Server server_{router_};
 };
 
 // --- full RealWorld scenario over real h2c --------------------------------------

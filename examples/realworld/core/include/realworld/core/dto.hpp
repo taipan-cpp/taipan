@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
 // examples/realworld/core — request/response DTOs for the RealWorld routes.
 //
-// The `[[=cpp26_stream::openapi::...]]` annotations drive codec Fail-Fast
+// The `[[=taipan::openapi::...]]` annotations drive codec Fail-Fast
 // validation (parse_into) AND feed the minimal OpenAPI schema snippets the
 // router reflects off the registered DTOs. No web_core dependency here — the
-// app domain may depend on cpp26_stream::codec (INTENTS.md §2.4: manual JSON
+// app domain may depend on taipan::codec (INTENTS.md §2.4: manual JSON
 // parse/serialize in the app is forbidden; codec owns it).
 
 #ifndef REALWORLD_CORE_DTO_HPP
 #define REALWORLD_CORE_DTO_HPP
 
-#include "cpp26_stream/codec/annotations.hpp"
+#include "taipan/codec/annotations.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -20,14 +20,14 @@
 namespace realworld::core::dto {
 
 struct UserRegisterRequest {
-    [[=cpp26_stream::openapi::min_length{3}, =cpp26_stream::openapi::max_length{64}]] std::string username;
-    [[=cpp26_stream::openapi::min_length{1}]] std::string email;
-    [[=cpp26_stream::openapi::min_length{1}]] std::string password;
+    [[=taipan::openapi::min_length{3}, =taipan::openapi::max_length{64}]] std::string username;
+    [[=taipan::openapi::min_length{1}]] std::string email;
+    [[=taipan::openapi::min_length{1}]] std::string password;
 };
 
 struct UserLoginRequest {
-    [[=cpp26_stream::openapi::min_length{1}]] std::string email;
-    [[=cpp26_stream::openapi::min_length{1}]] std::string password;
+    [[=taipan::openapi::min_length{1}]] std::string email;
+    [[=taipan::openapi::min_length{1}]] std::string password;
 };
 
 struct UserResponse {
@@ -39,9 +39,9 @@ struct UserResponse {
 };
 
 struct ArticleCreateRequest {
-    [[=cpp26_stream::openapi::min_length{1}]] std::string title;
+    [[=taipan::openapi::min_length{1}]] std::string title;
     std::string description;
-    [[=cpp26_stream::openapi::min_length{1}]] std::string body;
+    [[=taipan::openapi::min_length{1}]] std::string body;
     std::vector<std::string> tagList;
 };
 

@@ -8,10 +8,10 @@
 //
 // No networking headers here (INTENTS.md §2): pure <coroutine>/<string>/<span>.
 
-#ifndef CPP26_STREAM_CODEC_JSON_LEXER_HPP
-#define CPP26_STREAM_CODEC_JSON_LEXER_HPP
+#ifndef TAIPAN_CODEC_JSON_LEXER_HPP
+#define TAIPAN_CODEC_JSON_LEXER_HPP
 
-#include "cpp26_stream/codec/generator.hpp"
+#include "taipan/codec/generator.hpp"
 
 #include <cctype>
 #include <cstdint>
@@ -19,7 +19,7 @@
 #include <string>
 #include <utility>
 
-namespace cpp26_stream::codec {
+namespace taipan::codec {
 
 enum class EventKind : std::uint8_t {
     ObjectStart,
@@ -254,6 +254,6 @@ inline auto json_lex(Generator<std::span<const char>>& chunks) -> Generator<Json
     }
 }
 
-} // namespace cpp26_stream::codec
+} // namespace taipan::codec
 
-#endif // CPP26_STREAM_CODEC_JSON_LEXER_HPP
+#endif // TAIPAN_CODEC_JSON_LEXER_HPP

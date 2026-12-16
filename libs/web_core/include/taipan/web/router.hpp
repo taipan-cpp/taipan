@@ -10,19 +10,19 @@
 // document from the registered routes.
 //
 // Pure header; the only reflection rungs (DTO schema snippets for the OpenAPI
-// document) live behind CPP26_STREAM_CODEC_HAS_REFLECTION and reuse the
+// document) live behind TAIPAN_CODEC_HAS_REFLECTION and reuse the
 // single local-promotion pattern verified in libs/stream_codec (AGENTS.md).
 // No networking headers (INTENTS.md §2).
 
-#ifndef CPP26_STREAM_WEB_ROUTER_HPP
-#define CPP26_STREAM_WEB_ROUTER_HPP
+#ifndef TAIPAN_WEB_ROUTER_HPP
+#define TAIPAN_WEB_ROUTER_HPP
 
-#include "cpp26_stream/web/ports.hpp"
+#include "taipan/web/ports.hpp"
 
-#include "cpp26_stream/codec/json_lexer.hpp"
-#include "cpp26_stream/codec/parse_into.hpp"
-#include "cpp26_stream/codec/reflect_utils.hpp"
-#include "cpp26_stream/codec/to_json.hpp"
+#include "taipan/codec/json_lexer.hpp"
+#include "taipan/codec/parse_into.hpp"
+#include "taipan/codec/reflect_utils.hpp"
+#include "taipan/codec/to_json.hpp"
 
 #include <algorithm>
 #include <array>
@@ -38,11 +38,11 @@
 #include <utility>
 #include <vector>
 
-#if CPP26_STREAM_CODEC_HAS_REFLECTION
+#if TAIPAN_CODEC_HAS_REFLECTION
 #include <meta>
 #endif
 
-namespace cpp26_stream::web {
+namespace taipan::core {
 namespace detail {
 
 // --- tiny deterministic JSON helpers (router-owned error bodies / OpenAPI) -
@@ -154,7 +154,7 @@ inline void append_escaped(std::string& out, std::string_view s) noexcept
 // g++-16 accepts (AGENTS.md): the `vector<info>` is promoted exactly once as
 // a local `constexpr auto` inside this function body.
 
-#if CPP26_STREAM_CODEC_HAS_REFLECTION
+#if TAIPAN_CODEC_HAS_REFLECTION
 
 template <typename T>
 [[nodiscard]] consteval auto json_type_label() -> const char*
@@ -163,8 +163,8 @@ template <typename T>
     if constexpr (std::is_same_v<U, std::string>) return "string";
     if constexpr (std::is_same_v<U, bool>) return "boolean";
     if constexpr (std::is_integral_v<U>) return "integer";
-    if constexpr (cpp26_stream::codec::reflect::is_optional<U>()) return "string";
-    if constexpr (cpp26_stream::codec::reflect::is_vector<U>()) return "array";
+    if constexpr (taipan::codec::reflect::is_optional<U>()) return "string";
+    if constexpr (taipan::codec::reflect::is_vector<U>()) return "array";
     return "object";
 }
 
@@ -222,21 +222,21 @@ class Router {
             HttpMethod::Post, std::move(pattern), success_status,
             [handler = std::move(handler), success_status](RequestHead& head, ByteStream& stream,
                                                             AbortSignal& signal) -> RawResponse {
-                auto lexed = cpp26_stream::codec::json_lex(stream);
-                cpp26_stream::codec::event_stream es{lexed};
-                auto parsed = cpp26_stream::codec::parse_into<ReqDto>(es);
+                auto lexed = taipan::codec::json_lex(stream);
+                taipan::codec::event_stream es{lexed};
+                auto parsed = taipan::codec::parse_into<ReqDto>(es);
                 if (!parsed) {
                     const bool validation =
-                        parsed.error().kind == cpp26_stream::codec::ParseErrorKind::ValidationFailed;
+                        parsed.error().kind == taipan::codec::ParseErrorKind::ValidationFailed;
                     if (signal) signal(validation ? AbortReason::ValidationFailed : AbortReason::MalformedJson);
                     return json_response(validation ? 422 : 400,
                                          detail::error_json_body(
-                                             cpp26_stream::codec::parse_error_kind_name(parsed.error().kind),
+                                             taipan::codec::parse_error_kind_name(parsed.error().kind),
                                              parsed.error().field));
                 }
                 auto result = handler(head, *parsed);
                 if (result)
-                    return json_response(success_status, cpp26_stream::codec::to_json(*result));
+                    return json_response(success_status, taipan::codec::to_json(*result));
                 return json_response(result.error().status,
                                      detail::error_json_body(result.error().error, result.error().field));
             },
@@ -255,7 +255,7 @@ class Router {
             [handler = std::move(handler), success_status](RequestHead& head, ByteStream& /*stream*/,
                                                             AbortSignal& /*signal*/) -> RawResponse {
                 auto result = handler(head);
-                if (result) return json_response(success_status, cpp26_stream::codec::to_json(*result));
+                if (result) return json_response(success_status, taipan::codec::to_json(*result));
                 return json_response(result.error().status,
                                      detail::error_json_body(result.error().error, result.error().field));
             },
@@ -360,7 +360,7 @@ class Router {
             add_operation(route.method, route.pattern, route.success_status, route.req_schema, route.resp_schema);
         add_operation(HttpMethod::Get, "/openapi.json", 200, std::string_view{}, std::string_view{});
 
-        std::string out = R"({"openapi":"3.1.0","info":{"title":"cpp26_stream::web_core","version":"0.1.0"},"paths":{)";
+        std::string out = R"({"openapi":"3.1.0","info":{"title":"taipan::core","version":"0.1.0"},"paths":{)";
         bool first_path = true;
         for (const auto& [path, operations] : paths) {
             if (!first_path) out += ',';
@@ -382,6 +382,6 @@ class Router {
     }
 };
 
-} // namespace cpp26_stream::web
+} // namespace taipan::core
 
-#endif // CPP26_STREAM_WEB_ROUTER_HPP
+#endif // TAIPAN_WEB_ROUTER_HPP

@@ -3,12 +3,12 @@
 // This header deliberately contains NO networking includes (<sys/socket.h>,
 // <netinet/in.h>, <nghttp2/...>) — see INTENTS.md §2 (stream_codec = Core Domain).
 
-#ifndef CPP26_STREAM_CODEC_ANNOTATIONS_HPP
-#define CPP26_STREAM_CODEC_ANNOTATIONS_HPP
+#ifndef TAIPAN_CODEC_ANNOTATIONS_HPP
+#define TAIPAN_CODEC_ANNOTATIONS_HPP
 
 #include <cstdint>
 
-namespace cpp26_stream::openapi {
+namespace taipan::openapi {
 
 // Structural annotation types (P3394 `[[=openapi::min_length{N}]]`).
 // Each carries a single int payload; kept trivial so that
@@ -39,6 +39,6 @@ struct max_val {
     constexpr max_val() noexcept = default;
 };
 
-} // namespace cpp26_stream::openapi
+} // namespace taipan::openapi
 
-#endif // CPP26_STREAM_CODEC_ANNOTATIONS_HPP
+#endif // TAIPAN_CODEC_ANNOTATIONS_HPP

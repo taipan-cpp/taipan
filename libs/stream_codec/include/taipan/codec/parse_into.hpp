@@ -7,7 +7,7 @@
 // ONE function template (no competing overloads, no deleted primary fallback).
 //
 // Targets: reflected structs (rung needs -freflection in the consumer TU:
-// CPP26_STREAM_CODEC_HAS_REFLECTION — without the flag the scalar/optional/vector
+// TAIPAN_CODEC_HAS_REFLECTION — without the flag the scalar/optional/vector
 // rungs still compile), std::optional<U> (absent key stays std::nullopt;
 // explicit NullValue -> std::nullopt), std::vector<U> (ArrayStart..ArrayEnd),
 // bool / signed integers / std::string.
@@ -19,12 +19,12 @@
 //
 // Pure header; no networking includes (INTENTS.md §2).
 
-#ifndef CPP26_STREAM_CODEC_PARSE_INTO_HPP
-#define CPP26_STREAM_CODEC_PARSE_INTO_HPP
+#ifndef TAIPAN_CODEC_PARSE_INTO_HPP
+#define TAIPAN_CODEC_PARSE_INTO_HPP
 
-#include "cpp26_stream/codec/event_stream.hpp"
-#include "cpp26_stream/codec/annotations.hpp"
-#include "cpp26_stream/codec/reflect_utils.hpp"
+#include "taipan/codec/event_stream.hpp"
+#include "taipan/codec/annotations.hpp"
+#include "taipan/codec/reflect_utils.hpp"
 
 #include <charconv>
 #include <cstddef>
@@ -38,11 +38,11 @@
 #include <utility>
 #include <vector>
 
-#if CPP26_STREAM_CODEC_HAS_REFLECTION
+#if TAIPAN_CODEC_HAS_REFLECTION
 #include <meta>
 #endif
 
-namespace cpp26_stream::codec {
+namespace taipan::codec {
 
 enum class ParseErrorKind : std::uint8_t {
     MissingRequiredField,
@@ -196,7 +196,7 @@ template <typename T>
         return out;
     } else {
         // reflected struct rung
-#if CPP26_STREAM_CODEC_HAS_REFLECTION
+#if TAIPAN_CODEC_HAS_REFLECTION
         auto ev = in.pull();
         if (!ev) return std::unexpected(ParseError{ParseErrorKind::TypeMismatch, {}, "unexpected end of JSON"});
         if (ev->kind != EventKind::ObjectStart) {
@@ -381,6 +381,6 @@ template <typename T>
     return parse_value<T>(in);
 }
 
-} // namespace cpp26_stream::codec
+} // namespace taipan::codec
 
-#endif // CPP26_STREAM_CODEC_PARSE_INTO_HPP
+#endif // TAIPAN_CODEC_PARSE_INTO_HPP

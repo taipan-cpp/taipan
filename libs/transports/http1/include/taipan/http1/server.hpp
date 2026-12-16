@@ -19,11 +19,11 @@
 // <netinet/in.h>) live ONLY here — never in stream_codec / web_core /
 // examples/realworld/core (INTENTS.md §2).
 
-#ifndef CPP26_STREAM_HTTP1_SERVER_HPP
-#define CPP26_STREAM_HTTP1_SERVER_HPP
+#ifndef TAIPAN_HTTP1_SERVER_HPP
+#define TAIPAN_HTTP1_SERVER_HPP
 
-#include "cpp26_stream/web/ports.hpp"
-#include "cpp26_stream/web/router.hpp"
+#include "taipan/web/ports.hpp"
+#include "taipan/web/router.hpp"
 
 #include <array>
 #include <atomic>
@@ -47,7 +47,9 @@
 #include <sys/time.h>
 #include <unistd.h>
 
-namespace cpp26_stream::http1 {
+namespace taipan::http1 {
+
+namespace web = taipan::core;
 
 // --- response wire format ----------------------------------------------------
 
@@ -369,6 +371,6 @@ class Http1Server {
     }
 };
 
-} // namespace cpp26_stream::http1
+} // namespace taipan::http1
 
-#endif // CPP26_STREAM_HTTP1_SERVER_HPP
+#endif // TAIPAN_HTTP1_SERVER_HPP

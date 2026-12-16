@@ -1,4 +1,4 @@
-# Архитектурные намерения и инварианты (`cpp26_stream_framework`)
+# Архитектурные намерения и инварианты (`taipan`)
 
 ## 1. Главная цель (Core Intent)
 Создать модульный, высокопроизводительный микрофреймворк на C++26, объединяющий:
@@ -7,13 +7,13 @@
 - **Независимость от транспорта (Ports & Adapters):** единый код маршрутов и бизнес-логики должен работать поверх `HTTP/1.1`, `HTTP/2 (nghttp2)` и кастомного бинарного `h2c`.
 
 ## 2. Ограниченные контексты (Bounded Contexts) и правила зависимостей
-1. **`libs/stream_codec` (`cpp26_stream::codec`) — Core Domain:**
+1. **`libs/stream_codec` (`taipan::codec`) — Core Domain:**
    - Отвечает исключительно за корутинный лексер JSON, `parse_into<T>`, `to_json<T>` и извлечение правил из `[[=openapi::...]]`.
    - **Инвариант:** Запрещено включать сетевые заголовки (`<sys/socket.h>`, `<netinet/in.h>`, `<nghttp2/...>`) и знать о HTTP-методах или статусах.
-2. **`libs/web_core` (`cpp26_stream::web_core`) — Generic Subdomain:**
-   - Отвечает за `Router`, `Middleware`, связывание маршрутов с `cpp26_stream::codec`, генерацию OpenAPI-спецификации (`GET /openapi.json`) и контракты портов (`ByteStream`, `AbortSignal`).
-   - **Инвариант:** Зависит только от `cpp26_stream::codec`. Не зависит от сокетов и конкретной версии HTTP.
-3. **`libs/transports/*` (`cpp26_stream::http1`, `cpp26_stream::http2_nghttp2`, `cpp26_stream::http2_raw`) — Inbound Adapters:**
+2. **`libs/web_core` (`taipan::core`) — Generic Subdomain:**
+   - Отвечает за `Router`, `Middleware`, связывание маршрутов с `taipan::codec`, генерацию OpenAPI-спецификации (`GET /openapi.json`) и контракты портов (`ByteStream`, `AbortSignal`).
+   - **Инвариант:** Зависит только от `taipan::codec`. Не зависит от сокетов и конкретной версии HTTP.
+3. **`libs/transports/*` (`taipan::http1`, `taipan::http2_nghttp2`, `taipan::http2_raw`) — Inbound Adapters:**
    - Адаптируют сетевой ввод-вывод к портам `web_core`.
    - **Инвариант:** При получении `AbortSignal::ValidationFailed` адаптер `http1` закрывает TCP-сокет, а `http2` отправляет `RST_STREAM` для конкретного потока, не разрывая соединение.
 4. **`examples/realworld` — Sample Application Domain:**

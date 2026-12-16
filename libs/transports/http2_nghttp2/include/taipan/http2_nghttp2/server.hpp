@@ -28,13 +28,13 @@
 // <netinet/in.h>, <poll.h>) and <nghttp2/nghttp2.h> live ONLY here — never in
 // stream_codec / web_core / examples/realworld/core (INTENTS.md §2).
 
-#ifndef CPP26_STREAM_HTTP2_NGHTTP2_SERVER_HPP
-#define CPP26_STREAM_HTTP2_NGHTTP2_SERVER_HPP
+#ifndef TAIPAN_HTTP2_NGHTTP2_SERVER_HPP
+#define TAIPAN_HTTP2_NGHTTP2_SERVER_HPP
 
-#include "cpp26_stream/web/ports.hpp"
-#include "cpp26_stream/web/router.hpp"
+#include "taipan/web/ports.hpp"
+#include "taipan/web/router.hpp"
 
-#include "cpp26_stream/codec/generator.hpp"
+#include "taipan/codec/generator.hpp"
 
 #include <nghttp2/nghttp2.h>
 
@@ -67,9 +67,9 @@
 #include <sys/socket.h>
 #include <unistd.h>
 
-namespace cpp26_stream::http2_nghttp2 {
+namespace taipan::http2 {
 
-namespace web = cpp26_stream::web;
+namespace web = taipan::core;
 inline void signal_handler(int signo);  // defined below, after Http2Server is complete
 
 // --- wire helpers --------------------------------------------------------------
@@ -866,6 +866,6 @@ inline void signal_handler(int signo)
     auto* server = static_cast<Http2Server*>(detail::active_server.load(std::memory_order_relaxed));
     if (server) server->stop_requested_flag().store(true, std::memory_order_relaxed);
 }
-} // namespace cpp26_stream::http2_nghttp2
+} // namespace taipan::http2
 
-#endif // CPP26_STREAM_HTTP2_NGHTTP2_SERVER_HPP
+#endif // TAIPAN_HTTP2_NGHTTP2_SERVER_HPP

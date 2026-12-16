@@ -5,8 +5,8 @@
 //
 // Dependency-free (no <ranges> machinery, no networking headers).
 
-#ifndef CPP26_STREAM_CODEC_GENERATOR_HPP
-#define CPP26_STREAM_CODEC_GENERATOR_HPP
+#ifndef TAIPAN_CODEC_GENERATOR_HPP
+#define TAIPAN_CODEC_GENERATOR_HPP
 
 #include <coroutine>
 #include <cstddef>
@@ -14,7 +14,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace cpp26_stream::codec {
+namespace taipan::codec {
 
 template <typename T>
 class Generator {
@@ -109,6 +109,6 @@ class Generator {
     Handle handle_{};
 };
 
-} // namespace cpp26_stream::codec
+} // namespace taipan::codec
 
-#endif // CPP26_STREAM_CODEC_GENERATOR_HPP
+#endif // TAIPAN_CODEC_GENERATOR_HPP

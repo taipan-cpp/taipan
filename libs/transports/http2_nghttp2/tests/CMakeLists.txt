@@ -13,8 +13,8 @@ cmake_minimum_required(VERSION 3.30)
 add_executable(test_http2_transport ${CMAKE_CURRENT_SOURCE_DIR}/test_http2_transport.cpp)
 
 target_link_libraries(test_http2_transport PRIVATE
-    cpp26_stream::http2_nghttp2
-    cpp26_stream_examples::realworld_api
+    taipan::http2_nghttp2
+    taipan_examples::realworld_api
     GTest::gtest_main
 )
 

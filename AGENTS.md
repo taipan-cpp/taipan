@@ -1,20 +1,36 @@
-# Правила разработки для агента (`cpp26_stream_framework`)
+# Правила разработки для агента (`taipan`)
+
+## Стиль вывода (жёстко)
+- Никаких пояснений перед вызовами инструментов и никакого пересказа вывода команд: вызвал инструмент — обработай результат молча.
+- Финальный отчёт строго до 5 строк (3–4 строки при обычном завершении).
+
+## Тестирование (жёстко)
+- Единственный допустимый прогон тестов: `ctest --test-dir build --output-on-failure --timeout 10`.
+- Запрещено перенаправлять вывод тестов в файлы на диске (`> build/_*.log`, `> file` и любые аналоги). Логи только в stdout/stderr.
+- Перед коммитом сборка и `ctest --test-dir build --output-on-failure --timeout 10` обязаны быть зелёными (70/70).
+
+## Редактирование (жёстко)
+- При множественных изменениях в одном файле — перезапись целиком (`Write`), НЕ серия мелких `Edit`.
+- Множественные замены по дереву делай одним проходом `sed` по файлам, затем точечная проверка `grep` остатков.
+
+## Архитектурные инварианты (жёстко)
+- Стерильность `taipan::codec` и `taipan::core`: в `libs/stream_codec` и `libs/web_core` (и их `include/taipan/...`) запрещены `<sys/socket.h>`, `<sys/epoll.h>`, любые POSIX-сетевые и внешние зависимости (`<nghttp2/...>`, PkgConfig-цели). Сетевые заголовки живут ТОЛЬКО в `libs/transports/*`.
+- Обязательная сборка с `-freflection` и санитайзерами `ASan + UBSan`: конфигурация `cmake -B build -G Ninja -DCMAKE_CXX_COMPILER=g++-16 -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-freflection -fsanitize=address,undefined"`, затем `cmake --build build`.
+- Флаг `-freflection` остаётся и на INTERFACE-цели `taipan::codec` (потребители получают его через `target_link_libraries`).
 
 ## Окружение и компиляция
 - ОС: Ubuntu 26.04 LTS, компилятор `g++-16`, CMake + Ninja.
 - Стандарт: C++26 (`CMAKE_CXX_STANDARD 26`, `CMAKE_CXX_STANDARD_REQUIRED ON`, `CMAKE_CXX_EXTENSIONS OFF`).
-- Флаг `-freflection` подключается точечно через `target_compile_options(... PRIVATE -freflection)` (не изменять глобальный `CMAKE_CXX_FLAGS`).
-- Сборка строго out-of-source в поддиректории `build/`:
-  `cmake -B build -G Ninja -DCMAKE_CXX_COMPILER=g++-16 -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer" && cmake --build build`
+- Сборка строго out-of-source в `build/`; `deps/` не трогать (нужна CMake для `libnghttp2` до Волны 5).
+- Пространства имён CMake: `taipan::codec`, `taipan::core`, `taipan::http1`, `taipan::http2_nghttp2` (ALIAS-таргеты, готовность к выносу в отдельный репозиторий).
 
 ## Архитектурные границы (DDD / IDD)
 - Соблюдай правила зависимостей из `INTENTS.md`. Никогда не подключай `<sys/socket.h>`, `<netinet/in.h>` или `<nghttp2/...>` внутри `libs/stream_codec`, `libs/web_core` и `examples/realworld/core`.
-- При проектировании CMake-таргетов используй пространство имён `cpp26_stream::` (`ALIAS`-таргеты), чтобы каждая библиотека была готова к выносу в отдельный репозиторий.
+- C++ неймспейсы: `taipan::codec`, `taipan::core`, `taipan::http1`, `taipan::http2`. Include-пути: `taipan/codec/...`, `taipan/core/...` (каталог `taipan/web` сохранён как внутренний путь `taipan/web`, неймспейс — `taipan::core`), `taipan/http1/...`, `taipan/http2_nghttp2/...`.
 
-## Методология TDD и проверка
-- Для каждой новой фичи сначала пиши unit/интеграционные тесты на GoogleTest (`find_package(GTest REQUIRED)`, `gtest_discover_tests`), проверяй сборку и запуск через `ctest --test-dir build --output-on-failure`.
-- Не выполняй `git commit` и `git push` автоматически — оставляй изменения в рабочем дереве для проверки через `git diff`.
-- Не переформатируй существующие файлы целиком — вноси точечные правки.
+## TDD и проверка
+- Для каждой новой фичи сначала unit/интеграционные тесты на GoogleTest (`find_package(GTest REQUIRED)`, `gtest_discover_tests`), проверка через `ctest --test-dir build --output-on-failure --timeout 10`.
+- Не выполняй `git commit`/`git push` автоматически — показывай `git diff`, кроме случаев, когда человек явно попросил коммит.
 
 ## Проверенные паттерны рефлексии C++26 (P2996 / P3394) в g++-16
 - Не итерируй `std::meta::nonstatic_data_members_of` или `annotations_of_with_type` напрямую (возвращают `std::vector<info>` с аллокатором). Продвигай их через `static constexpr auto arr = std::meta::reflect_constant_array(...);` на namespace scope и итерируй `template for (constexpr auto m : [: arr :])`.

@@ -9,13 +9,13 @@
 cmake_minimum_required(VERSION 3.30)
 
 add_library(http1 INTERFACE)
-add_library(cpp26_stream::http1 ALIAS http1)
+add_library(taipan::http1 ALIAS http1)
 
-target_include_directories(http1 INTERFACE ${CMAKE_CURRENT_SOURCE_DIR}/include)
-target_link_libraries(http1 INTERFACE cpp26_stream::web_core)
+target_include_directories(http1 INTERFACE $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+target_link_libraries(http1 INTERFACE taipan::core)
 target_compile_features(http1 INTERFACE cxx_std_26)
 set_target_properties(http1 PROPERTIES INTERFACE_CXX_EXTENSIONS OFF)
 
-if(CPP26_STREAM_BUILD_TESTS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/CMakeLists.txt")
+if(TAIPAN_BUILD_TESTS AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/CMakeLists.txt")
     add_subdirectory(tests)
 endif()

@@ -13,17 +13,17 @@
 // (at first pull via begin()); subsequent events come from operator++ on the
 // single owned iterator. No double-resume, no iterator copies.
 
-#ifndef CPP26_STREAM_CODEC_EVENT_STREAM_HPP
-#define CPP26_STREAM_CODEC_EVENT_STREAM_HPP
+#ifndef TAIPAN_CODEC_EVENT_STREAM_HPP
+#define TAIPAN_CODEC_EVENT_STREAM_HPP
 
-#include "cpp26_stream/codec/generator.hpp"
-#include "cpp26_stream/codec/json_lexer.hpp"
+#include "taipan/codec/generator.hpp"
+#include "taipan/codec/json_lexer.hpp"
 
 #include <cstddef>
 #include <optional>
 #include <utility>
 
-namespace cpp26_stream::codec {
+namespace taipan::codec {
 
 class event_stream {
   public:
@@ -80,6 +80,6 @@ class event_stream {
     std::optional<JsonEvent> pushed_{};
 };
 
-} // namespace cpp26_stream::codec
+} // namespace taipan::codec
 
-#endif // CPP26_STREAM_CODEC_EVENT_STREAM_HPP
+#endif // TAIPAN_CODEC_EVENT_STREAM_HPP

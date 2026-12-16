@@ -6,13 +6,13 @@
 // The DTO reflection rungs (parse_into/to_json/OpenAPI schema snippets) are
 // live in THIS TU via the web_core INTERFACE -freflection propagation.
 
-#include "cpp26_stream/web/ports.hpp"
-#include "cpp26_stream/web/router.hpp"
+#include "taipan/web/ports.hpp"
+#include "taipan/web/router.hpp"
 
-#include "cpp26_stream/codec/annotations.hpp"
-#include "cpp26_stream/codec/json_lexer.hpp"
-#include "cpp26_stream/codec/parse_into.hpp"
-#include "cpp26_stream/codec/to_json.hpp"
+#include "taipan/codec/annotations.hpp"
+#include "taipan/codec/json_lexer.hpp"
+#include "taipan/codec/parse_into.hpp"
+#include "taipan/codec/to_json.hpp"
 
 #include <cstdint>
 #include <expected>
@@ -23,19 +23,19 @@
 
 #include <gtest/gtest.h>
 
-using namespace cpp26_stream::web;
-using cpp26_stream::codec::Generator;
+using namespace taipan::core;
+using taipan::codec::Generator;
 
 // --- fixtures: reflected DTOs (namespace scope — the reflection rung needs
 //     them at namespace scope, exactly like the stream_codec tests) -----------
 
 struct EchoRequest {
-    [[=cpp26_stream::openapi::min_length{1}]] std::string message;
+    [[=taipan::openapi::min_length{1}]] std::string message;
 };
 struct EchoResponse { std::string message; };
 
 struct ShortNameRequest {
-    [[=cpp26_stream::openapi::min_length{3}]] std::string name;
+    [[=taipan::openapi::min_length{3}]] std::string name;
 };
 struct ShortNameResponse { std::string name; };
 

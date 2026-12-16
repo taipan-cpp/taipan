@@ -3,7 +3,7 @@
 //
 // Pure C++: depend on the repository ports + domain entities + codec DTOs only.
 // No web_core, no networking headers, no JSON by hand — the api/ layer binds
-// these to cpp26_stream::web_core::Router (Wave 2) and transports bind later.
+// these to taipan::core::Router (Wave 2) and transports bind later.
 
 #ifndef REALWORLD_CORE_USE_CASES_HPP
 #define REALWORLD_CORE_USE_CASES_HPP

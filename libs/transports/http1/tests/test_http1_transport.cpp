@@ -12,12 +12,12 @@
 // announced body (422/400 + Connection: close without draining the rest) and
 // signal/stop() teardown.
 
-#include "cpp26_stream/http1/server.hpp"
+#include "taipan/http1/server.hpp"
 
-#include "cpp26_stream/codec/generator.hpp"
-#include "cpp26_stream/codec/json_lexer.hpp"
-#include "cpp26_stream/codec/parse_into.hpp"
-#include "cpp26_stream/web/ports.hpp"
+#include "taipan/codec/generator.hpp"
+#include "taipan/codec/json_lexer.hpp"
+#include "taipan/codec/parse_into.hpp"
+#include "taipan/web/ports.hpp"
 
 #include "realworld/api/routes.hpp"
 #include "realworld/core/dto.hpp"
@@ -41,9 +41,9 @@
 
 #include <gtest/gtest.h>
 
-namespace web = cpp26_stream::web;
+namespace web = taipan::core;
 namespace core = realworld::core;
-namespace codec = cpp26_stream::codec;
+namespace codec = taipan::codec;
 
 // --- socket helpers (raw POSIX; this TU is the transport test layer) ---------
 
@@ -248,7 +248,7 @@ class Http1RealWorld : public ::testing::Test {
     std::shared_ptr<core::InMemoryUserRepository> users_;
     std::shared_ptr<core::InMemoryArticleRepository> articles_;
     web::Router router_;
-    cpp26_stream::http1::Http1Server server_{router_};
+    taipan::http1::Http1Server server_{router_};
 };
 
 // --- full RealWorld scenario over real TCP ------------------------------------

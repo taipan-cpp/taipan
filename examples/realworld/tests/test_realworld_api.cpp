@@ -8,13 +8,13 @@
 // slug -> 401 without a token) plus the router-level abort behaviour and the
 // /openapi.json route.
 
-#include "cpp26_stream/web/ports.hpp"
-#include "cpp26_stream/web/router.hpp"
+#include "taipan/web/ports.hpp"
+#include "taipan/web/router.hpp"
 
-#include "cpp26_stream/codec/generator.hpp"
-#include "cpp26_stream/codec/json_lexer.hpp"
-#include "cpp26_stream/codec/parse_into.hpp"
-#include "cpp26_stream/codec/to_json.hpp"
+#include "taipan/codec/generator.hpp"
+#include "taipan/codec/json_lexer.hpp"
+#include "taipan/codec/parse_into.hpp"
+#include "taipan/codec/to_json.hpp"
 
 #include "realworld/api/routes.hpp"
 #include "realworld/core/dto.hpp"
@@ -31,7 +31,7 @@
 
 #include <gtest/gtest.h>
 
-using namespace cpp26_stream::web;
+using namespace taipan::core;
 namespace core = realworld::core;
 
 // --- ByteStream helpers (in memory, chunked like a real adapter would feed) --
@@ -75,9 +75,9 @@ namespace core = realworld::core;
 [[nodiscard]] static auto extract_token(std::string_view body) -> std::string
 {
     auto stream = body_stream(body);
-    auto lexed = cpp26_stream::codec::json_lex(stream);
-    cpp26_stream::codec::event_stream es{lexed};
-    auto parsed = cpp26_stream::codec::parse_into<core::dto::UserResponse>(es);
+    auto lexed = taipan::codec::json_lex(stream);
+    taipan::codec::event_stream es{lexed};
+    auto parsed = taipan::codec::parse_into<core::dto::UserResponse>(es);
     return parsed ? std::move(parsed->token) : std::string{};
 }
 
@@ -103,7 +103,7 @@ class RealWorldApi : public ::testing::Test {
 
     std::shared_ptr<core::InMemoryUserRepository> users_;
     std::shared_ptr<core::InMemoryArticleRepository> articles_;
-    cpp26_stream::web::Router router_;
+    taipan::core::Router router_;
 };
 
 // --- full RealWorld scenario ------------------------------------------------
