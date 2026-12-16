@@ -34,6 +34,10 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libs/web_core/CMakeLists.txt")
     add_subdirectory(libs/web_core)
 endif()
 
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libs/io/epoll/CMakeLists.txt")
+    add_subdirectory(libs/io/epoll)
+endif()
+
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/libs/transports/http1/CMakeLists.txt")
     add_subdirectory(libs/transports/http1)
 endif()
@@ -51,7 +55,7 @@ endif()
 # taipan-targets.cmake и линкуют taipan::codec / taipan::core /
 # taipan::http1 / taipan::http2_nghttp2 (ALIAS-таргеты, готовы к выносу
 # в отдельные репозитории — AGENTS.md).
-install(TARGETS codec core http1 http2_nghttp2
+install(TARGETS codec core http1 http2_nghttp2 taipan_io_epoll
     EXPORT taipan-targets
 )
 install(EXPORT taipan-targets
@@ -62,6 +66,7 @@ install(EXPORT taipan-targets
 install(DIRECTORY
     libs/stream_codec/include/taipan
     libs/web_core/include/taipan
+    libs/io/epoll/include/taipan
     libs/transports/http1/include/taipan
     libs/transports/http2_nghttp2/include/taipan
     DESTINATION include
