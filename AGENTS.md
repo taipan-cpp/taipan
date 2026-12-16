@@ -1,41 +1,23 @@
-# Правила разработки для агента (`taipan`)
+# Правила работы AI-агента в репозитории `taipan`
 
-## Стиль вывода (жёстко)
-- Никаких пояснений перед вызовами инструментов и никакого пересказа вывода команд: вызвал инструмент — обработай результат молча.
-- Финальный отчёт строго до 5 строк (3–4 строки при обычном завершении).
+## 1. Обязательный контекст старта
+- Перед началом любой задачи обязательно прочитай `ARCHITECTURE.md`, `INTENTS.md` и `ROADMAP.md`.
 
-## Тестирование (жёстко)
-- Единственный допустимый прогон тестов: `ctest --test-dir build --output-on-failure --timeout 10`.
-- Запрещено перенаправлять вывод тестов в файлы на диске (`> build/_*.log`, `> file` и любые аналоги). Логи только в stdout/stderr.
-- Перед коммитом сборка и `ctest --test-dir build --output-on-failure --timeout 10` обязаны быть зелёными (70/70).
+## 2. Стиль вывода и экономия контекста
+- Работай максимально лаконично: НЕ пиши пояснений перед вызовом инструментов и не пересказывай вывод команд.
+- Пиши текст пользователю только при возникновении блокера или в финальном отчёте (строго 3–5 строк: что изменено, результат `ctest` и хеш коммита).
+- При множественных правках в одном файле используй `Write` вместо серии мелких `Edit`.
 
-## Редактирование (жёстко)
-- При множественных изменениях в одном файле — перезапись целиком (`Write`), НЕ серия мелких `Edit`.
-- Множественные замены по дереву делай одним проходом `sed` по файлам, затем точечная проверка `grep` остатков.
+## 3. Сборка, тесты и защита ресурсов
+- Компиляция ведётся с флагами `-std=c++26 -freflection -fsanitize=address,undefined` в директории `build/`.
+- Запускай тесты ТОЛЬКО через `ctest --test-dir build --output-on-failure --timeout 10`.
+- КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНО перенаправлять вывод тестов в файлы на диске (`> build/_*.log` и т.п.) и запускать тестовые бинарники без `timeout`.
+- Перед коммитом удаляй любую временную отладочную печать (`std::fprintf`, `std::cerr`, `H2_DBG`).
+- НЕ удаляй папку `deps/` до завершения Волны 5.2 (она нужна временному модулю `http2_nghttp2`).
 
-## Архитектурные инварианты (жёстко)
-- Стерильность `taipan::codec` и `taipan::core`: в `libs/stream_codec` и `libs/web_core` (и их `include/taipan/...`) запрещены `<sys/socket.h>`, `<sys/epoll.h>`, любые POSIX-сетевые и внешние зависимости (`<nghttp2/...>`, PkgConfig-цели). Сетевые заголовки живут ТОЛЬКО в `libs/transports/*`.
-- Обязательная сборка с `-freflection` и санитайзерами `ASan + UBSan`: конфигурация `cmake -B build -G Ninja -DCMAKE_CXX_COMPILER=g++-16 -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-freflection -fsanitize=address,undefined"`, затем `cmake --build build`.
-- Флаг `-freflection` остаётся и на INTERFACE-цели `taipan::codec` (потребители получают его через `target_link_libraries`).
+## 4. Предохранитель от зацикливания
+- Если одна и та же ошибка компиляции или сбой теста повторяются 3 раза подряд после попыток исправления — немедленно остановись и выведи краткий технический диагноз в 4 строки.
 
-## Окружение и компиляция
-- ОС: Ubuntu 26.04 LTS, компилятор `g++-16`, CMake + Ninja.
-- Стандарт: C++26 (`CMAKE_CXX_STANDARD 26`, `CMAKE_CXX_STANDARD_REQUIRED ON`, `CMAKE_CXX_EXTENSIONS OFF`).
-- Сборка строго out-of-source в `build/`; `deps/` не трогать (нужна CMake для `libnghttp2` до Волны 5).
-- Пространства имён CMake: `taipan::codec`, `taipan::core`, `taipan::http1`, `taipan::http2_nghttp2` (ALIAS-таргеты, готовность к выносу в отдельный репозиторий).
-
-## Архитектурные границы (DDD / IDD)
-- Соблюдай правила зависимостей из `INTENTS.md`. Никогда не подключай `<sys/socket.h>`, `<netinet/in.h>` или `<nghttp2/...>` внутри `libs/stream_codec`, `libs/web_core` и `examples/realworld/core`.
-- C++ неймспейсы: `taipan::codec`, `taipan::core`, `taipan::http1`, `taipan::http2`. Include-пути: `taipan/codec/...`, `taipan/core/...` (каталог `taipan/web` сохранён как внутренний путь `taipan/web`, неймспейс — `taipan::core`), `taipan/http1/...`, `taipan/http2_nghttp2/...`.
-
-## TDD и проверка
-- Для каждой новой фичи сначала unit/интеграционные тесты на GoogleTest (`find_package(GTest REQUIRED)`, `gtest_discover_tests`), проверка через `ctest --test-dir build --output-on-failure --timeout 10`.
-- Не выполняй `git commit`/`git push` автоматически — показывай `git diff`, кроме случаев, когда человек явно попросил коммит.
-
-## Проверенные паттерны рефлексии C++26 (P2996 / P3394) в g++-16
-- Не итерируй `std::meta::nonstatic_data_members_of` или `annotations_of_with_type` напрямую (возвращают `std::vector<info>` с аллокатором). Продвигай их через `static constexpr auto arr = std::meta::reflect_constant_array(...);` на namespace scope и итерируй `template for (constexpr auto m : [: arr :])`.
-- В `std::meta::nonstatic_data_members_of` обязательно передавай вторым параметром `std::meta::access_context::current()`.
-- `std::string_view` не является structural type для `reflect_constant_array` в этой версии `libstdc++` — передавай имена полей в рантайм через `std::meta::identifier_of(m).data()` как `const char*`.
-- При передаче сплайса типа в аргумент шаблона явно пиши `typename [: info :]`.
-- Перед вызовом `std::meta::template_arguments_of(r)` обязательно проверяй `std::meta::has_template_arguments(r)`.
-- Пользовательские аннотации `[[=Attr{...}]]` читай через `std::meta::annotations_of_with_type` + `std::meta::extract<T>()` (учитывая, что `type_of(annotation)` возвращает `const T`).
+## 5. Архитектурные инварианты и особенности `g++-16`
+- **Стерильность ядра:** В заголовках `libs/stream_codec` (`taipan::codec`) и `libs/web_core` (`taipan::core`) запрещены `<sys/socket.h>`, `<sys/epoll.h>`, `<unistd.h>` и внешние зависимости.
+- **Корутины в `g++-16 -freflection`:** Не оборачивай вызовы корутин в шаблонные функции-прокси (это приводит к затиранию аргументов под ASan/UBSan); в `FinalAwaiter::await_suspend` всегда возвращай `continuation ? continuation : std::noop_coroutine()`.
