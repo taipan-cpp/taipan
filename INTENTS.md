@@ -34,4 +34,5 @@
 - [x] **Волна 2 (`libs/web_core` + ядро `examples/realworld`):** тестирование маршрутов, `Middleware`, `/openapi.json` и Use Cases в памяти без сокетов.
 - [x] **Волна 3 (`libs/transports/http1`):** POSIX TCP-сервер и E2E-тесты RealWorld с ленивым чтением и мгновенным разрывом по `AbortSignal`.
 - [x] **Волна 4 (`libs/transports/http2_nghttp2`):** промежуточный HTTP/2 (`h2c`), мультиплексирование потоков и проверка RealWorld.
-- [ ] **Волна 5 (`libs/io/epoll` + `libs/transports/http2_raw` + `taipan::client`):** порт `IoEngine`, реактор `EpollEngine`, собственный бинарный фреймер `http2_raw` без `libnghttp2`, фаззинг парсеров и симметричный клиент.
+- [x] **Волна 5.1–5.2 (`libs/io/epoll` + `libs/transports/http2_raw`):** порт `IoEngine`, реактор `EpollEngine`, собственный бинарный фреймер `http2_raw` + статический HPACK без `libnghttp2` (96/96 тестов).
+- [ ] **Волна 5.3–5.5 (`IoUringEngine` + `libtenon` + `taipan::client`):** асинхронный `io_uring`, встраиваемый C-ABI, симметричный клиент, фаззинг парсеров и бенчмарки.
