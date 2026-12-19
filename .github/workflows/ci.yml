@@ -42,7 +42,7 @@ jobs:
           echo "OK: libs/stream_codec/include and libs/web_core/include contain no OS headers."
 
       - name: Configure
-        run: cmake --preset default
+        run: cmake --preset default -G Ninja
 
       - name: Build
         run: cmake --build build -j 4
