@@ -237,7 +237,7 @@ static void dispatch_stream(ConnState* cs, std::shared_ptr<StreamState> st)
 // ---------------------------------------------------------------------------
 // per-connection coroutine (reactor thread of the connection's EpollEngine)
 // ---------------------------------------------------------------------------
-[[nodiscard]] static auto run_connection(std::shared_ptr<ConnState> cs) -> core::Task<void>
+[[nodiscard]] static auto run_connection(ConnState* cs) -> core::Task<void>
 {
     const int fd = cs->fd;
 
@@ -388,7 +388,7 @@ static void dispatch_stream(ConnState* cs, std::shared_ptr<StreamState> st)
                     std::lock_guard lk{cs->mu};
                     cs->streams.emplace(static_cast<int32_t>(hdr.stream_id), st);
                 }
-                st->worker = std::thread{dispatch_stream, cs.get(), st};
+                st->worker = std::thread{dispatch_stream, cs, st};
                 cs->workers.push_back(std::move(st->worker));
                 break;
             }
@@ -416,7 +416,7 @@ static void dispatch_stream(ConnState* cs, std::shared_ptr<StreamState> st)
                     std::lock_guard lk{cs->mu};
                     cs->streams.emplace(static_cast<int32_t>(hdr.stream_id), st);
                 }
-                st->worker = std::thread{dispatch_stream, cs.get(), st};
+                st->worker = std::thread{dispatch_stream, cs, st};
                 cs->workers.push_back(std::move(st->worker));
                 break;
             }
@@ -493,7 +493,7 @@ Http2Server::~Http2Server() { stop(); join(); }
             std::lock_guard lk{impl->conns_mu_};
             impl->conns_.push_back(cs);
         }
-        cs->task = run_connection(cs);
+        cs->task = run_connection(cs.get());
         impl->engine_.schedule(cs->task.native_handle());
     }
     co_return;
@@ -560,6 +560,36 @@ void Http2Server::start(std::uint16_t port)
     static_cast<void>(impl_->accept_task_.native_handle());
 }
 
+// Join every stream worker of every listed connection. The joinable handle
+// lives in ConnState::workers (StreamState only holds the moved-from handle
+// and therefore joins nothing); this runs after the reactor drained the
+// cancel resumes and before the connection shared_ptrs are released, or
+// still-joinable workers hit std::terminate at process exit. Sets aborted +
+// data_end under lock and wakes workers so dispatch_stream can exit first.
+static void drain_stream_workers(std::vector<std::shared_ptr<ConnState>> snapshot)
+{
+    for (auto& cs : snapshot) {
+        {
+            std::lock_guard lk{cs->mu};
+            for (auto& [id, st] : cs->streams) {
+                std::lock_guard slk{st->mu};
+                st->aborted = true;
+                st->data_end = true;
+                st->wake();
+            }
+        }
+        for (auto& t : cs->workers)
+            if (t.joinable()) t.join();
+        const int cfd = cs->fd;
+        cs->fd = -1;
+        if (cfd >= 0) {
+            ::shutdown(cfd, SHUT_RDWR);
+            ::close(cfd);
+        }
+    }
+    snapshot.clear();
+}
+
 void Http2Server::stop()
 {
     impl_->stop_requested_.store(true, std::memory_order_release);
@@ -579,6 +609,20 @@ void Http2Server::stop()
         }
         for (auto& cs : snapshot) {
             cs->stop_requested.store(true, std::memory_order_release);
+            // Wake every stream worker blocked on the stream's condition
+            // variable so dispatch_stream can run to its co_return BEFORE the
+            // reactor drains and the descriptor is closed; otherwise the
+            // worker thread outlives teardown and its stranded frame/stack
+            // gets reported as an LSan leak / std::terminate at process exit.
+            {
+                std::lock_guard lk{cs->mu};
+                for (auto& [id, st] : cs->streams) {
+                    std::lock_guard slk{st->mu};
+                    st->aborted = true;
+                    st->data_end = true;
+                    st->wake();
+                }
+            }
             const int cfd = cs->fd;
             if (cfd >= 0) impl_->engine_.cancel_fd(cfd);
         }
@@ -590,21 +634,6 @@ void Http2Server::stop()
         const int listen_fd = impl_->listen_fd_.load(std::memory_order_acquire);
         if (listen_fd >= 0) ::close(listen_fd);
         impl_->listen_fd_.store(-1, std::memory_order_release);
-
-        std::vector<std::shared_ptr<ConnState>> snapshot;
-        {
-            std::lock_guard lk{impl_->conns_mu_};
-            snapshot = std::move(impl_->conns_);
-            impl_->conns_.clear();
-        }
-        for (auto& cs : snapshot) {
-            const int cfd = cs->fd;
-            if (cfd >= 0) {
-                cs->fd = -1;
-                ::shutdown(cfd, SHUT_RDWR);
-                ::close(cfd);
-            }
-        }
     }
 }
 
@@ -618,7 +647,7 @@ void Http2Server::join()
         snapshot = std::move(impl_->conns_);
         impl_->conns_.clear();
     }
-    snapshot.clear();   // StreamState dtors join their worker threads
+    drain_stream_workers(std::move(snapshot));
 }
 
 auto Http2Server::bound_port() const noexcept -> std::uint16_t { return impl_->bound_port_; }
