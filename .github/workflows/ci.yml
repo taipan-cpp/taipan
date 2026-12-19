@@ -21,7 +21,10 @@ jobs:
         run: |
           apt-get update
           DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-            g++-16 cmake ninja-build git libgtest-dev ca-certificates
+            g++-16 cmake ninja-build git libgtest-dev googletest ca-certificates
+          cmake -S /usr/src/googletest -B /tmp/gtest -G Ninja
+          cmake --build /tmp/gtest --target install -j 4
+          rm -rf /tmp/gtest
           g++-16 --version | head -n 1
           cmake --version  | head -n 1
 
