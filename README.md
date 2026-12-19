@@ -1,3 +1,8 @@
+<!-- Badges: CI status, C++26 (P2996) language badge, MIT license (see LICENSE) -->
+[![CI](https://github.com/taipan-cpp/taipan/actions/workflows/ci.yml/badge.svg)](https://github.com/taipan-cpp/taipan/actions/workflows/ci.yml)
+[![C++26 (P2996 Reflection)](https://img.shields.io/badge/C%2B%2B26-P2996%20Reflection-blue?logo=cplusplus)](https://github.com/taipan-cpp/taipan)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 # taipan
 
 **`taipan` v0.1** — a modular, zero-dependency web microframework for C++26:
@@ -6,6 +11,28 @@ structural annotations (`P3394`) for declarative DTO mapping, Fail-Fast
 validation and automatic `/openapi.json` generation — built around **DDD
 (Ports & Adapters)** and **IDD (Intent-Driven & Interface-Driven Development)**
 so one codebase runs at three scales, **Local → Enterprise → Cloud**.
+
+```cpp
+#include "taipan/codec/annotations.hpp"   // P3394 structural annotations — no macros, no codegen
+#include "taipan/web/router.hpp"          // body bytes are streamed through the lexer — no DOM
+#include "taipan/http1/server.hpp"
+struct EchoRequest {
+    [[=taipan::openapi::min_length{1}]] [[=taipan::openapi::max_length{128}]] std::string message;
+};
+struct EchoResponse { std::string message; };
+int main(int argc, char* argv[]) {
+    taipan::core::Router router;
+    // parse_into<EchoRequest> pulls body bytes lazily — no intermediate DOM;
+    // the first annotation violation is rejected Fail-Fast with 422 before the handler runs.
+    router.post<EchoRequest, EchoResponse>("/echo",
+        [](const taipan::core::RequestHead&, const EchoRequest& req) -> taipan::core::HandlerResult<EchoResponse> {
+            return EchoResponse{std::string{"echo: "} + req.message};
+        }, 200);
+    taipan::http1::Http1Server server{router};
+    server.start(8080);                       // GET /openapi.json is generated from the routes, no macros
+    server.join();
+}
+```
 
 The **v0.1** baseline passes **96/96 tests under ASan + UBSan**
 (`cmake --preset default` then `ctest --test-dir build --output-on-failure --timeout 10`):
