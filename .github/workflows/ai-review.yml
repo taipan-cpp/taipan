@@ -1,0 +1,105 @@
+name: AI Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  gemini-review:
+    runs-on: ubuntu-latest
+    # Review only PRs from the same repository, or any PR explicitly labelled "ai-review".
+    if: github.event.pull_request.head.repo.full_name == github.repository || contains(github.event.pull_request.labels.*.name, 'ai-review')
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Collect review context (git diff + AGENTS.md + INTENTS.md)
+        id: context
+        run: |
+          set -euo pipefail
+          BASE="${{ github.event.pull_request.base.sha }}"
+          HEAD="${{ github.event.pull_request.head.sha }}"
+          if [ -n "$BASE" ] && [ -n "$HEAD" ] && git cat-file -e "$BASE" 2>/dev/null; then
+            git diff "$BASE".."$HEAD" > "$RUNNER_TEMP/review_diff.txt" || true
+          elif git rev-parse HEAD~1 >/dev/null 2>&1; then
+            git diff HEAD~1..HEAD > "$RUNNER_TEMP/review_diff.txt" || true
+          else
+            git diff > "$RUNNER_TEMP/review_diff.txt" || true
+          fi
+          # Keep the request body bounded for the model.
+          if [ "$(wc -c < "$RUNNER_TEMP/review_diff.txt")" -gt 300000 ]; then
+            head -c 300000 "$RUNNER_TEMP/review_diff.txt" > "$RUNNER_TEMP/review_diff_capped.txt"
+            mv "$RUNNER_TEMP/review_diff_capped.txt" "$RUNNER_TEMP/review_diff.txt"
+          fi
+          cp AGENTS.md "$RUNNER_TEMP/review_agents.md" 2>/dev/null || true
+          cp INTENTS.md "$RUNNER_TEMP/review_intents.md" 2>/dev/null || true
+
+      - name: Ask Gemini for an architectural review
+        id: review
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "GEMINI_API_KEY is not set — skipping AI review (soft exit)."
+            exit 0
+          fi
+          command -v jq >/dev/null 2>&1 || { apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends jq; }
+
+          BODY="$(jq -n \
+            --arg diff "$(cat "$RUNNER_TEMP/review_diff.txt")" \
+            --arg agents "$(cat "$RUNNER_TEMP/review_agents.md" 2>/dev/null)" \
+            --arg intents "$(cat "$RUNNER_TEMP/review_intents.md" 2>/dev/null)" \
+            '{model: "gemini-2.5-flash",
+              messages: [
+                {role: "system",
+                 content: "You are a strict C++26 architecture reviewer for the taipan project (DDD Ports & Adapters, a sterile zero-dependency core: taipan::codec / taipan::core with no OS headers, coroutine lexer, P2996 + P3394 reflection, Fail-Fast validation, EpollEngine / http1 / http2_raw + HPACK transports). Reply in English with a concise architectural review (at most 1200 characters): dependency-inversion risks, sterile-core header leaks, coroutine/ASan hazards, transport contract violations. No fluff, no praise."},
+                {role: "user",
+                 content: ("AGENTS.md:\n" + $agents + "\n\nINTENTS.md:\n" + $intents + "\n\nGIT DIFF:\n" + $diff)}
+              ],
+              max_tokens: 900}')"
+
+          HTTP_CODE="$(curl -sS -m 120 -X POST \
+            'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions' \
+            -H "Authorization: Bearer $GEMINI_API_KEY" \
+            -H 'Content-Type: application/json' \
+            -d "$BODY" \
+            -o "$RUNNER_TEMP/review_resp.json" -w '%{http_code}')" || HTTP_CODE="000"
+
+          if [ "$HTTP_CODE" = "429" ]; then
+            echo "Gemini returned HTTP 429 (rate limited) — skipping review softly."
+            exit 0
+          fi
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "Gemini request failed with HTTP $HTTP_CODE:"
+            cat "$RUNNER_TEMP/review_resp.json"
+            exit 1
+          fi
+
+          REVIEW="$(jq -r '.choices[0].message.content // empty' "$RUNNER_TEMP/review_resp.json")"
+          if [ -z "$REVIEW" ]; then
+            echo "Gemini returned an empty review — skipping softly."
+            exit 0
+          fi
+          printf '%s\n' "$REVIEW" > "$RUNNER_TEMP/review_body.txt"
+
+      - name: Post review comment via gh
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f "$RUNNER_TEMP/review_body.txt" ]; then
+            echo "No review body was produced (soft skip) — nothing to comment."
+            exit 0
+          fi
+          if ! command -v gh >/dev/null 2>&1; then
+            echo "gh CLI is not available — printing the review instead of commenting:"
+            cat "$RUNNER_TEMP/review_body.txt"
+            exit 0
+          fi
+          gh pr comment "${{ github.event.pull_request.number }}" --body-file "$RUNNER_TEMP/review_body.txt" \
+            || echo "Posting the comment failed softly — review is in the step log."

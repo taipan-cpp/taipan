@@ -1,0 +1,56 @@
+name: Feature request
+description: Suggest a new feature, adapter, or roadmap change for taipan
+title: "[feat] "
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the suggestion. taipan follows DDD (Ports & Adapters) and IDD: every new
+        capability belongs to a bounded context (`taipan::codec`, `taipan::core`, an I/O or
+        transport adapter, or an example app). Please frame the request against those rules.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or painful today, and which scale (Local / Enterprise / Cloud) does it affect?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: Describe the desired API or behaviour. If it adds a dependency or an OS header, explain which adapter layer owns it — the sterile core (taipan::codec / taipan::core) cannot.
+      placeholder: |
+        e.g. "taipan::io::kqueue adapter implementing the IoEngine port contract for macOS/BSD,
+        mirroring libs/io/epoll, with tests under the same Red -> Green -> Refactor cycle."
+    validations:
+      required: true
+  - type: dropdown
+    id: context
+    attributes:
+      label: Bounded context
+      options:
+        - taipan::codec (sterile core — no OS headers allowed)
+        - taipan::core (ports, router, middleware — sterile core)
+        - I/O adapter (EpollEngine / IoUringEngine / kqueue / IOCP)
+        - transport adapter (http1 / http2_raw + HPACK / taipan::client)
+        - libtenon C-ABI embed layer
+        - examples / quickstart / docs
+        - tooling (CI, fuzzing, benchmarks)
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Concrete, testable conditions (new ctest cases under `--timeout 10`, fuzz target, benchmark row).
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Checklist
+      options:
+        - label: The proposal keeps the sterile-core invariant (no <sys/>, <netinet/>, <unistd.h> in libs/stream_codec/include and libs/web_core/include).
+          required: true
+        - label: The proposal needs no change to the public DTO contracts of existing waves (or lists them).
+          required: false

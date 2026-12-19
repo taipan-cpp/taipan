@@ -1,0 +1,65 @@
+name: Bug report
+description: Report a reproducible bug in taipan (C++26, g++-16, ASan/UBSan)
+title: "[bug] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for filing a bug. Fill in every section below so the core team can reproduce it
+        on the CI baseline (`ubuntu:26.04`, `g++-16`, `cmake --preset default`, ASan + UBSan).
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Exact toolchain and host details — paste the literal command output.
+      placeholder: |
+        g++-16 -v:
+        <paste the full output of `g++-16 -v`>
+
+        uname -a:
+        <paste the output of `uname -a`>
+
+        build preset: default / release / static-linux
+        taipan commit: <git rev or `v0.1`>
+    validations:
+      required: true
+  - type: textarea
+    id: dto-route
+    attributes:
+      label: Minimal DTO / route
+      description: The smallest reflected DTO (P3394 annotations) and registered route that trigger the bug. A self-contained `main.cpp` is ideal.
+      placeholder: |
+        struct EchoRequest {
+            [[=taipan::openapi::min_length{1}]] [[=taipan::openapi::max_length{128}]] std::string message;
+        };
+        router.post<EchoRequest, EchoResponse>("/echo", handler, 200);
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Exact shell steps from a clean checkout (configure, build, ctest, curl …) ending with the observed failure.
+      placeholder: |
+        1. cmake --preset default
+        2. cmake --build build -j 4
+        3. ctest --test-dir build --output-on-failure --timeout 10
+        4. <the failing command and its output>
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What should have happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: sanitizer-output
+    attributes:
+      label: Sanitizer / ctest output
+      description: The failing ctest case name and a trimmed ASan/UBSan excerpt. Do not paste full logs.
+      placeholder: |
+        Test #NN: <suite>.<case> ... Failed
+        <5-10 relevant sanitizer lines>

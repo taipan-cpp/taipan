@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    container:
+      image: ubuntu:26.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            g++-16 cmake ninja-build git libgtest-dev ca-certificates
+          g++-16 --version | head -n 1
+          cmake --version  | head -n 1
+
+      - name: Check core sterility (no OS headers in the sterile core)
+        run: |
+          set -euo pipefail
+          echo "Scanning libs/stream_codec/include and libs/web_core/include for OS header includes..."
+          VIOLATIONS="$(grep -rnE '^[[:space:]]*#[[:space:]]*include[[:space:]]+<(sys/|netinet/|unistd\.h)' \
+            libs/stream_codec/include libs/web_core/include || true)"
+          if [ -n "$VIOLATIONS" ]; then
+            echo "::error::Sterile-core invariant violated — <sys/>, <netinet/> or <unistd.h> includes found:"
+            echo "$VIOLATIONS"
+            exit 1
+          fi
+          echo "OK: libs/stream_codec/include and libs/web_core/include contain no OS headers."
+
+      - name: Configure
+        run: cmake --preset default
+
+      - name: Build
+        run: cmake --build build -j 4
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure --timeout 10

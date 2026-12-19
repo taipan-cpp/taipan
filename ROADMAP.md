@@ -1,81 +1,159 @@
 # Roadmap: `taipan`
 
-Дорожная карта развития модульного zero-dependency фреймворка на C++20 корутинах и статической рефлексии C++26 (`P2996` + `P3394`), спроектированного по принципам **DDD (Ports & Adapters)**, **IDD** и **волнового TDD**.
+Roadmap of the modular zero-dependency C++26 web microframework built on C++20
+coroutines and static reflection (`P2996` + `P3394`), designed around **DDD
+(Ports & Adapters)**, **IDD** and **wave-driven TDD**.
+
+## Current status: v0.1
+
+`v0.1` is the first public snapshot of the sterile-core + adapters stack:
+
+- **96/96 tests pass** under ASan + UBSan (`cmake --preset default`,
+  `ctest --test-dir build --output-on-failure --timeout 10`): Wave 1 codec (25),
+  Wave 2 web core + RealWorld domain (57), Wave 3 `taipan::http1` (65), Wave 4
+  `http2_nghttp2` (70 active) and Wave 5.1/5.2 `EpollEngine` + `http2_raw`
+  with **static HPACK** (`libs/transports/http2_raw/include/taipan/http2/hpack.hpp`).
+- The **sterile core** invariant is enforced: `libs/stream_codec/include`
+  (`taipan::codec`) and `libs/web_core/include` (`taipan::core`) contain no
+  `<sys/`, `<netinet/`, `<unistd.h>` includes — verified by the `core-sterility`
+  job in [ci.yml](.github/workflows/ci.yml) on every push to `main` and every PR.
+- Shipped surfaces: `taipan::codec`, `taipan::core`, `taipan::io::epoll`
+  (`EpollEngine` behind the `IoEngine` port), `taipan::http1`,
+  `taipan::http2_raw` (zero-dependency binary framer + HPACK, h2c E2E RealWorld),
+  `examples/quickstart`, `CMakePresets.json` (default / release / static-linux),
+  MIT license and this documentation set.
+- Public entry point: `taipan-cpp/taipan` on GitHub, consumable via
+  `FetchContent` / `CPM.cmake` at `GIT_TAG v0.1` (see [README.md](README.md)).
 
 ---
 
-## Дерево зависимостей (Architecture & Execution DAG)
+## Dependency tree (Architecture & Execution DAG)
 
 ~~~~text
-taipan (Фундамент)
-├── [x] Волна 1: Потоковый кодек (taipan::codec)
-├── [x] Волна 2: Веб-ядро и домен RealWorld (taipan::core)
-├── [x] Волна 3: Транспорт HTTP/1.1 (taipan::http1)
-├── [x] Волна 4: HTTP/2 на базе libnghttp2 (промежуточный мост, 70/70 тестов)
-└── [x] Точка синхронизации: Ребрендинг в taipan + экспорт CMake (FetchContent)
+taipan (Foundation)
+├── [x] Wave 1: Streaming codec (taipan::codec)
+├── [x] Wave 2: Web core and RealWorld domain (taipan::core)
+├── [x] Wave 3: HTTP/1.1 transport (taipan::http1)
+├── [x] Wave 4: HTTP/2 on libnghttp2 (intermediate bridge, 70/70 tests)
+└── [x] Sync point: taipan rebrand + CMake export (FetchContent)
     │
-    ├── ВЕТВЬ A: Zero-Dependency движок, Клиент и Highload (Этапы 1.5 и 3)
-    │   ├── Волна 5.1: IoEngine + EpollEngine (<sys/epoll.h>)
-    │   │   └── [x] готово: порт IoEngine + реактор EpollEngine — libs/io/epoll (Волна 5.1, тесты в libs/io/epoll/tests)
-    │   │   └── Community (help wanted): IoUringEngine (liburing)
-    │   └── Волна 5.2: Бинарный фреймер http2_raw (h2c + статический HPACK)
-    │       └── [x] готово: h2c-фреймер + HPACK поверх EpollEngine — libs/transports/http2_raw (Волна 5.2, E2E RealWorld по h2c)
-    │       ├── Фаззинг парсеров (fuzz_json_stream, fuzz_http2_frame)
-    │       ├── Симметричный клиент: taipan::client (HTTP/1.1, HTTP/2 multiplex, SSE)
-    │       └── Продакшен-защита: Graceful Shutdown + таймауты (Slowloris)
-    │           └── Архитектура thread-per-core (SO_REUSEPORT + пулы буферов)
-    │               └── Бенчмарки: HTTP Arena -> TechEmpower (plaintext, json, libpq + PR)
-    │                   └── Этап 5 [Пост-релиз] (Enterprise & Shared-Nothing):
-    │                       ├── Ветвь Drogon: Рефлексивный ORM (taipan::sql), WebSockets, JWT/CORS, AWS-LC TLS 1.3
-    │                       └── Ветвь Seastar: Shared-Nothing (NUMA, SPSC/MPSC), io_uring Multishot, AF_XDP/DPDK
+    ├── BRANCH A: Zero-Dependency engine, Client and Highload (Steps 1.5 and 3)
+    │   ├── Wave 5.1: IoEngine + EpollEngine (<sys/epoll.h>)
+    │   │   └── [x] done: IoEngine port + EpollEngine reactor — libs/io/epoll (Wave 5.1, tests in libs/io/epoll/tests)
+    │   │   └── [ ] Wave 5.3: IoUringEngine (liburing) under the same IoEngine port contract (help wanted)
+    │   ├── Wave 5.2: Binary framer http2_raw (h2c + static HPACK)
+    │   │   └── [x] done: h2c framer + static HPACK on top of EpollEngine — libs/transports/http2_raw (Wave 5.2, h2c E2E RealWorld)
+    │   │   ├── [ ] Fuzz targets (fuzz_json_stream, fuzz_http2_frame) under libFuzzer
+    │   │   └── [ ] Production hardening: Graceful Shutdown (SIGINT/SIGTERM, GOAWAY) + Slowloris timeouts
+    │   │       └── [ ] Thread-per-core architecture (SO_REUSEPORT + chunk pools)
+    │   │           └── [ ] Benchmarks: HTTP Arena -> TechEmpower (plaintext, json, libpq + PR)
+    │   │               └── Step 5 [Post-release] (Enterprise & Shared-Nothing):
+    │   │                   ├── Drogon branch: reflective ORM (taipan::sql), WebSockets, JWT/CORS, AWS-LC TLS 1.3
+    │   │                   └── Seastar branch: Shared-Nothing (NUMA, SPSC/MPSC), io_uring Multishot, AF_XDP/DPDK
+    │   ├── [ ] Wave 5.4: Embeddable C-ABI layer `libtenon` — exposes taipan::core routers and reflected
+    │   │       DTOs to plain-C hosts (stable header set + shared-library ABI, no C++ toolchain required downstream)
+    │   └── [ ] Wave 5.5: Symmetric client `taipan::client` (HTTP/1.1, multiplexed HTTP/2, streaming SSE) with
+    │           the same Fail-Fast cut-off the transports enforce on the server side
     │
-    ├── ВЕТВЬ B: Open Source, Три масштаба развёртывания и Observability (Этап 2)
-    │   ├── [x] examples/quickstart (30 строк) + README.md — готово к v0.1 (examples/quickstart/, README.md)
-    │   ├── [ ] статья на Хабре с живыми примерами на g++-16
-    │   ├── Три масштаба: CMakePresets.json + examples/scalable_app (local / enterprise / cloud + Wasm domain)
-    │   │   └── [x] CMakePresets.json: профили default / release / static-linux (Astra Linux) — готово к v0.1
-    │   │   └── Рецепты vcpkg / Conan + Static Linux build (Astra Linux)
-    │   ├── Middleware: W3C traceparent + метрики Prometheus (/metrics)
-    │   └── Двусторонний OpenAPI: генератор TS/Python клиентов + импорт C++26 DTO из чужого openapi.json
+    ├── BRANCH B: Open Source, three delivery scales and Observability (Step 2)
+    │   ├── [x] examples/quickstart (30 lines) + README.md — ready for v0.1 (examples/quickstart/, README.md)
+    │   ├── [ ] Habr article with live g++-16 examples
+    │   ├── [x] CMakePresets.json: default / release / static-linux (Astra Linux) profiles — ready for v0.1
+    │   ├── [ ] vcpkg / Conan recipes + Static Linux build (Astra Linux)
+    │   ├── [ ] Middleware: W3C traceparent + Prometheus /metrics
+    │   └── [ ] Two-way OpenAPI: TS/Python client generator + C++26 DTO import from foreign openapi.json
     │
-    └── ВЕТВЬ C: C++26 MCP SDK и AI Harness (Этап 4, репо taipan-harness)
-        └── Инициализация репо taipan-harness + изоляция libs/taipan_mcp
-            └── Ядро MCP (JSON-RPC 2.0, Client + Server) + P2996 Tool Schemas
-                └── Транспорты MCP: StdioTransport + Streamable HTTP/SSE (на базе taipan::client)
-                    ├── examples/realworld_mcp_server
-                    │   └── Вынос taipan-cpp/taipan-mcp в отдельный Open Source репо
-                    └── AI Harness: Потоковый LLM SSE-клиент (Fail-Fast) + Sandbox + Loop Watchdog
-                        └── Пост-релиз: libclang-индексатор + Multi-Agent режим
+    ├── BRANCH C: C++26 MCP SDK and AI Harness (Step 4, repo taipan-harness)
+    │   └── taipan-harness repo init + libs/taipan_mcp isolation
+    │       └── MCP core (JSON-RPC 2.0, Client + Server) + P2996 Tool Schemas
+    │           └── MCP transports: StdioTransport + Streamable HTTP/SSE (on top of taipan::client)
+    │               ├── examples/realworld_mcp_server
+    │               │   └── split taipan-cpp/taipan-mcp into its own Open Source repo
+    │               └── AI Harness: streaming LLM SSE client (Fail-Fast) + Sandbox + Loop Watchdog
+    │                   └── Post-release: libclang indexer + Multi-Agent mode
+    │
+    └── BRANCH D: Cross-platform IoEngine adapters (post-v0.1, same port contract as EpollEngine)
+        ├── [ ] `taipan::io::kqueue` — macOS / iOS / FreeBSD / NetBSD (kevent EVFILT_READ|EVFILT_WRITE)
+        └── [ ] `taipan::io::iocp`   — Windows (GetQueuedCompletionStatusEx, thread-per-core)
 ~~~~
 
 ---
 
-## Детализация по этапам
+## Step-by-step detail
 
-### Этап 1. Фундаментальное ядро и сетевые транспорты (Волны 1–5)
-- [x] **Волна 1 (`libs/stream_codec` / `taipan::codec`):** Потоковый лексер JSON (1–3 байта), рекурсивный `parse_into<T>`, битовая маска обязательных полей, Fail-Fast валидация P3394 и сериализатор `to_json<T>` (25/25 тестов).
-- [x] **Волна 2 (`libs/web_core` + `examples/realworld`):** Контракты портов (`RequestHead`, `ByteStream`, `AbortSignal`, `RawResponse`), `Router`, `Middleware`, `/openapi.json` и домен RealWorld (57/57 тестов).
-- [x] **Волна 3 (`libs/transports/http1` / `taipan::http1`):** POSIX TCP-сервер с ленивым чтением тела и мгновенным разрывом соединения по `AbortSignal` (65/65 тестов).
-- [x] **Волна 4 (`libs/transports/http2_nghttp2`):** Мультиплексированный HTTP/2 (`h2c`), изоляция потоков и промежуточная проверка RealWorld (70/70 активных тестов).
-- [x] **Ребрендинг и модульная упаковка (`taipan` / `taipan::*`):** Переименование монорепозитория, неймспейсов и настройка экспорта CMake для `FetchContent` / `CPM.cmake`.
-- [x] **Волна 5 (`IoEngine` + `EpollEngine` + `http2_raw`, `taipan::client` — частично):** Реактор `EpollEngine` на `<sys/epoll.h>` (Волна 5.1, `libs/io/epoll`) и собственный бинарный фреймер HTTP/2 без `libnghttp2` (Волна 5.2, `libs/transports/http2_raw`) реализованы и покрыты тестами (89/89). Осталось: фаззинг-таргеты (`fuzz_json_stream`, `fuzz_http2_frame`) и симметричный клиент `taipan::client`.
+### Step 1. Foundational core and network transports (Waves 1–5)
+- [x] **Wave 1 (`libs/stream_codec` / `taipan::codec`):** Streaming JSON lexer (1–3 bytes), recursive
+      `parse_into<T>`, bitmask of required fields, Fail-Fast P3394 validation and `to_json<T>`
+      serializer (25/25 tests).
+- [x] **Wave 2 (`libs/web_core` + `examples/realworld`):** Port contracts (`RequestHead`, `ByteStream`,
+      `AbortSignal`, `RawResponse`), `Router`, `Middleware`, `/openapi.json` and the RealWorld domain
+      (57/57 tests).
+- [x] **Wave 3 (`libs/transports/http1` / `taipan::http1`):** POSIX TCP server with lazy body reads and
+      instant socket close on `AbortSignal` (65/65 tests).
+- [x] **Wave 4 (`libs/transports/http2_nghttp2`):** Multiplexed HTTP/2 (`h2c`), stream isolation and the
+      intermediate RealWorld check (70/70 active tests).
+- [x] **Rebrand and modular packaging (`taipan` / `taipan::*`):** Monorepo and namespace rename, CMake
+      export for `FetchContent` / `CPM.cmake`.
+- [x] **Wave 5.1 (`libs/io/epoll`):** `IoEngine` port + `EpollEngine` reactor on `<sys/epoll.h>`
+      (coroutine awaitable operations, tests in `libs/io/epoll/tests`).
+- [x] **Wave 5.2 (`libs/transports/http2_raw` + HPACK):** Zero-dependency binary HTTP/2 framer (h2c) with
+      static HPACK on top of `EpollEngine`; E2E RealWorld over h2c with per-stream `RST_STREAM (CANCEL)`
+      on `AbortSignal::ValidationFailed`. Wave 5.1 + 5.2 together bring the v0.1 total to **96/96**.
+- [ ] **Wave 5.3 — `IoUringEngine` (`liburing`):** Same `IoEngine` port contract, proactor completion
+      model. `deps/` stays until this wave closes (the `http2_nghttp2` temporary module still needs it).
+      Community (`help wanted`): GitHub issue tracking the adapter.
+- [ ] **Wave 5.4 — embeddable C-ABI `libtenon`:** A stable C ABI shared library that exposes
+      `taipan::core` routers, `ByteStream`/`AbortSignal` ports and reflected DTOs to plain-C hosts
+      (FFI bindings, wasm32 host runtimes, canned-OS images without a C++26 toolchain). No STL types
+      cross the ABI boundary; ownership follows the `ByteStream` chunk discipline.
+- [ ] **Wave 5.5 — symmetric client `taipan::client`:** HTTP/1.1, multiplexed HTTP/2 and streaming SSE
+      client, Fail-Fast cut-off of malformed responses, usable from MCP transports and the AI harness.
+- [ ] **Fuzzing (`libFuzzer`):** `fuzz_json_stream` (codec lexer / `parse_into<T>`) and
+      `fuzz_http2_frame` (http2_raw framer + HPACK decoder), corpus under `fuzz/`, wired into CI as an
+      optional nightly job.
+- [ ] **Production hardening:** Graceful Shutdown (`SIGINT`/`SIGTERM`, `GOAWAY`), Slowloris timeouts,
+      header-size / JSON-depth / HTTP/2 per-stream limits before allocation (see ARCHITECTURE.md §5).
+- [ ] **Thread-per-core:** `SO_REUSEPORT` + one `EpollEngine` per core, chunk pools.
+- [ ] **Benchmarks `HTTP Arena` → `TechEmpower` (`examples/techempower`):** `plaintext`, `json`,
+      non-blocking `libpq`, multi-stage `Dockerfile`, TechEmpower PR.
+- [ ] **Step 5 [Post-release] Enterprise & Shared-Nothing (Drogon / Seastar level):**
+      Drogon branch — reflective ORM (`taipan::sql` on P3394 for PostgreSQL/SQLite), WebSockets
+      (RFC 6455), built-in JWT/CORS, `sendfile`; Seastar branch — Shared-Nothing with core pinning
+      (`pthread_setaffinity_np`), NUMA allocators, lock-free SPSC/MPSC queues, `io_uring` Multishot,
+      optional kernel bypass (`AF_XDP` / `DPDK`).
 
-### Этап 2. Open Source релиз, три масштаба поставки и сообщество
-- [x] **Релиз `taipan-cpp/taipan` (quickstart + README готовы; статья — pending):** `examples/quickstart` (30 строк, POST /echo с Fail-Fast и `/openapi.json`), `README.md` (пример кода, таблица Local → Enterprise → Cloud, `cmake --preset default`, FetchContent), `LICENSE` (MIT 2026) и `CMakePresets.json` (default / release / static-linux) готовы к v0.1; статья на Хабре с живыми примерами на `g++-16` — следующий шаг.
-- [x] **Единый код для трёх масштабов (`Local → Enterprise → Cloud`) — частично:** `CMakePresets.json` с профилями `default` / `release` / `static-linux` (Astra Linux) готов к v0.1; шаблон `examples/scalable_app` (local / enterprise / cloud + Wasm domain) и рецепты vcpkg/Conan — следующий шаг.
-- [ ] **Пакетные менеджеры, Observability и OpenAPI:** Рецепты `vcpkg`/`Conan`, W3C `traceparent`, Prometheus `/metrics`, генератор клиентов TS/Python из P2996 и импорт DTO из стороннего `openapi.json`.
-- [ ] **Community (`help wanted`):** GitHub Issue на реализацию `IoUringEngine` (`liburing`) по контракту `IoEngine`.
+### Step 2. Open Source release, three delivery scales and community
+- [x] **`taipan-cpp/taipan` release (quickstart + README done; article pending):** `examples/quickstart`
+      (30 lines, POST /echo with Fail-Fast, `GET /openapi.json`), `README.md` (code sample,
+      Local → Enterprise → Cloud table, `cmake --preset default`, FetchContent), `LICENSE` (MIT 2026),
+      `CMakePresets.json` (default / release / static-linux) — all ready at v0.1. GitHub Actions CI
+      (`.github/workflows/ci.yml`: `ubuntu:26.04`, `g++-16`, sterility check, build + `ctest`) and
+      the Gemini-assisted PR review (`.github/workflows/ai-review.yml`) are live from this commit.
+      Next: Habr article with live `g++-16` examples.
+- [x] **One codebase, three scales (`Local → Enterprise → Cloud`) — partially:** `CMakePresets.json`
+      profiles ready for v0.1; `examples/scalable_app` template (local / enterprise / cloud + Wasm
+      domain) and vcpkg/Conan recipes are next.
+- [ ] **Package managers, Observability and OpenAPI:** `vcpkg`/`Conan` recipes, W3C `traceparent`,
+      Prometheus `/metrics`, TS/Python client generation from P2996 and C++26 DTO import from a foreign
+      `openapi.json`.
+- [ ] **Community (`help wanted`):** GitHub issues for `IoUringEngine` (`liburing`), `taipan::io::kqueue`
+      and `taipan::io::iocp` — all under the `IoEngine` port contract so the core stays untouched.
 
-### Этап 3. Продакшен-устойчивость, масштабирование и Бенчмарки
-- [ ] **Надёжность и *thread-per-core*:** Graceful Shutdown (`SIGINT`/`SIGTERM`, `GOAWAY`), таймауты от Slowloris, `SO_REUSEPORT` + отдельный `EpollEngine` на каждое ядро CPU и пул чанков.
-- [ ] **Бенчмарки `HTTP Arena` и `TechEmpower` (`examples/techempower`):** Прогон на `HTTP Arena`, затем тесты `plaintext`, `json`, неблокирующий `libpq`, multi-stage `Dockerfile` и PR в TechEmpower.
+### Step 3. Production resilience, scaling and benchmarks
+- [ ] **Resilience & thread-per-core:** Graceful Shutdown, Slowloris timeouts, `SO_REUSEPORT` + per-core
+      `EpollEngine` and chunk pools.
+- [ ] **`HTTP Arena` and `TechEmpower` benchmarks:** see Step 1 (Branch A).
 
-### Этап 4. Первый C++26 MCP SDK (`taipan-mcp`) и `taipan-harness`
-- [ ] **Инкубация `libs/taipan_mcp` внутри `taipan-harness`:** Подключение `taipan` через `FetchContent`, строгая изоляция SDK от логики харнесса.
-- [ ] **C++26 MCP SDK (`taipan::mcp`):** JSON-RPC 2.0 (Client + Server), автогенерация `inputSchema` из P2996 + P3394, транспорты `StdioTransport` и `StreamableHttpTransport`, `examples/realworld_mcp_server`.
-- [ ] **AI Harness (`taipan-harness`) и релиз SDK:** Потоковый LLM SSE-клиент (Fail-Fast), песочница инструментов (Linux namespaces/seccomp), *Loop Watchdog* и вынос `taipan-cpp/taipan-mcp` через `git subtree split`.
+### Step 4. First C++26 MCP SDK (`taipan-mcp`) and `taipan-harness`
+- [ ] **Incubate `libs/taipan_mcp` inside `taipan-harness`:** consume `taipan` via FetchContent, strict
+      SDK isolation from harness logic.
+- [ ] **C++26 MCP SDK (`taipan::mcp`):** JSON-RPC 2.0 (Client + Server), `inputSchema` generation from
+      P2996 + P3394, `StdioTransport` and `StreamableHttpTransport`, `examples/realworld_mcp_server`.
+- [ ] **AI Harness (`taipan-harness`) and SDK release:** streaming LLM SSE client (Fail-Fast), tool
+      sandbox (Linux namespaces/seccomp), Loop Watchdog, `taipan-cpp/taipan-mcp` split via
+      `git subtree split`.
 
-### Этап 5. [Пост-релиз] Enterprise и Shared-Nothing (уровень `Drogon` / `Seastar`)
-- [ ] **Лёгкий нативный TLS 1.3 (`ALPN h2`) на базе `AWS-LC` и HTTP/3 (QUIC).**
-- [ ] **Ветвь `Drogon`:** Рефлексивный ORM (`taipan::sql` на P3394 для PostgreSQL/SQLite), WebSockets (`RFC 6455`), встроенные JWT/CORS и `sendfile`.
-- [ ] **Ветвь `Seastar`:** Модель *Shared-Nothing* с привязкой к ядрам (`pthread_setaffinity_np`), NUMA-аллокаторы, lock-free SPSC/MPSC-очереди, `io_uring` Multishot и опциональный kernel-bypass (`AF_XDP` / `DPDK`).
+### Step 5. [Post-release] Enterprise and Shared-Nothing (Drogon / Seastar level)
+- [ ] **Lightweight native TLS 1.3 (`ALPN h2`) on `AWS-LC` and HTTP/3 (QUIC).**
+- [ ] **Drogon branch:** see Step 1.
+- [ ] **Seastar branch:** see Step 1.
