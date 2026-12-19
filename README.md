@@ -94,7 +94,7 @@ per-stream `RST_STREAM` on Fail-Fast, static HPACK) — only the server class in
 | **Transport & I/O** | `StdioTransport` (MCP) or `taipan::http1` on `localhost` | `taipan::http2_raw` + `EpollEngine` | thread-per-core (`SO_REUSEPORT` + `io_uring`), native TLS 1.3 (`ALPN h2`) |
 | **Storage** | `InMemoryRepository` (`std::shared_mutex`) or SQLite | PostgreSQL with connection pool and transactions | sharded non-blocking `libpq` + caching |
 | **Middleware** | minimal pipeline (logging) | corporate JWT / mTLS, W3C `traceparent`, `/metrics` | rate limiter, Slowloris timeouts, frame quotas |
-| **Delivery** | single binary for CLI / desktop | static build (`-static-libstdc++ -static-libgcc`) for Astra Linux | multi-stage Docker (`distroless`, `-O3 -flto -march=x86-64-v3`) |
+| **Delivery** | single binary for CLI / desktop | static build (`-static-libstdc++ -static-libgcc`) for enterprise / canned Linux distributions | multi-stage Docker (`distroless`, `-O3 -flto -march=x86-64-v3`) |
 
 The full rationale, the dependency-inversion diagram and the safety guarantees
 are in [ARCHITECTURE.md](ARCHITECTURE.md); the per-bounded-context invariants
@@ -108,7 +108,7 @@ ready-made presets live in [CMakePresets.json](CMakePresets.json):
 ```sh
 cmake --preset default     # Debug, g++-16, -std=c++26 -freflection -fsanitize=address,undefined
 cmake --preset release     # Release, -std=c++26 -freflection -O3 -flto
-cmake --preset static-linux # Release, static libstdc++/libgcc for canned OS (Astra Linux)
+cmake --preset static-linux # Release, static libstdc++/libgcc for canned / enterprise Linux distributions
 cmake --build build -j
 ctest --test-dir build --output-on-failure --timeout 10   # 96/96 tests on the v0.1 baseline
 ```

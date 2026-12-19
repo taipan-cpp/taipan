@@ -49,7 +49,7 @@
 | **Транспорт и I/O** | `StdioTransport` (MCP) или `taipan::http1` на `localhost` | `taipan::http2_raw` + `EpollEngine` | *Thread-per-core* (`SO_REUSEPORT` + `io_uring`), нативный TLS 1.3 (`ALPN h2`) |
 | **Хранилище** | `InMemoryRepository` (`std::shared_mutex`) или SQLite | PostgreSQL с пулом соединений и транзакциями | Шардированный неблокирующий `libpq` + кэширование |
 | **Middleware** | Минимальный конвейер (логирование) | Корпоративный JWT / mTLS, W3C `traceparent`, `/metrics` | Rate Limiter, таймауты от Slowloris, квоты фреймов |
-| **Поставка** | Одиночный бинарник для CLI / десктопа | Статическая сборка (`-static-libstdc++ -static-libgcc`) для Astra Linux | Multi-stage Docker (`distroless`, `-O3 -flto -march=x86-64-v3`) |
+| **Поставка** | Одиночный бинарник для CLI / десктопа | Статическая сборка (`-static-libstdc++ -static-libgcc`) для корпоративных и закрытых Linux-дистрибутивов | Multi-stage Docker (`distroless`, `-O3 -flto -march=x86-64-v3`) |
 
 ---
 

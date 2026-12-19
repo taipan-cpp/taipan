@@ -58,8 +58,8 @@ taipan (Foundation)
     ├── BRANCH B: Open Source, three delivery scales and Observability (Step 2)
     │   ├── [x] examples/quickstart (30 lines) + README.md — ready for v0.1 (examples/quickstart/, README.md)
     │   ├── [ ] Habr article with live g++-16 examples
-    │   ├── [x] CMakePresets.json: default / release / static-linux (Astra Linux) profiles — ready for v0.1
-    │   ├── [ ] vcpkg / Conan recipes + Static Linux build (Astra Linux)
+    │   ├── [x] CMakePresets.json: default / release / static-linux (enterprise Linux) profiles — ready for v0.1
+    │   ├── [ ] vcpkg / Conan recipes + Static Linux build (enterprise Linux)
     │   ├── [ ] Middleware: W3C traceparent + Prometheus /metrics
     │   └── [ ] Two-way OpenAPI: TS/Python client generator + C++26 DTO import from foreign openapi.json
     │

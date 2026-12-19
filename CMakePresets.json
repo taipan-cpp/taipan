@@ -26,7 +26,7 @@
     {
       "name": "static-linux",
       "displayName": "Static Linux (Astra Linux / canned OS)",
-      "description": "Release build with static libstdc++/libgcc for canned enterprise OS images (Astra Linux).",
+      "description": "Release build with static libstdc++/libgcc for canned enterprise OS images (enterprise Linux).",
       "binaryDir": "${sourceDir}/build",
       "cacheVariables": {
         "CMAKE_CXX_COMPILER": "g++-16",
