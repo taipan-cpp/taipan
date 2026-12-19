@@ -89,7 +89,7 @@ namespace web = taipan::core;
 
 namespace detail {
 
-[[nodiscard]] inline auto body_stream(int fd, std::string& leftover, std::size_t remaining) -> web::ByteStream
+[[nodiscard]] inline auto body_stream(int fd, std::string leftover, std::size_t remaining) -> web::ByteStream
 {
     std::size_t off = 0;
     while (off < leftover.size() && remaining > 0) {
@@ -360,7 +360,7 @@ class Http1Server {
 
         bool aborted = false;
         web::AbortSignal signal{[&aborted](web::AbortReason /*reason*/) noexcept { aborted = true; }};
-        auto stream = detail::body_stream(fd, leftover, content_length);
+        auto stream = detail::body_stream(fd, std::move(leftover), content_length);
         web::RawResponse resp = router_.dispatch(std::move(head), stream, std::move(signal));
 
         // On early abort (ValidationFailed / MalformedJson) the router already

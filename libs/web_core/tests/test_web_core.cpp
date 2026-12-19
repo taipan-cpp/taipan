@@ -21,6 +21,9 @@
 #include <string_view>
 #include <vector>
 
+#include <atomic>
+#include <thread>
+
 #include <gtest/gtest.h>
 
 using namespace taipan::core;
@@ -44,6 +47,15 @@ struct LoginResponse { std::string username; std::string token; };
 
 struct ArticleRequest { std::string title; std::vector<std::string> tags; };
 struct ArticleResponse { std::string slug; std::string title; std::vector<std::string> tags; };
+
+// DTO with optional fields of different element types — exercises the
+// recursive json_type_label<> rung for /openapi.json schema generation.
+struct OptionalRequest {
+    std::optional<int> count;
+    std::optional<bool> enabled;
+    std::optional<std::string> label;
+};
+struct OptionalResponse { std::optional<int> count; };
 
 // --- helpers -----------------------------------------------------------------
 
@@ -354,4 +366,69 @@ TEST(WebRouter, ContentTypeHeaderIsJsonOnEveryResponseKind)
     head = make_head(HttpMethod::Post, "/api/echo");
     resp = router.dispatch(head, stream, AbortSignal{[](AbortReason) noexcept {}});
     EXPECT_EQ(resp.headers.at("Content-Type"), "application/json");
+}
+
+TEST(WebRouter, OpenapiJsonSchemaLabelsOptionalFieldElementTypes)
+{
+    Router router;
+    router.post<OptionalRequest, OptionalResponse>(
+        "/api/opt", [](const RequestHead& /*head*/, const OptionalRequest& req) -> HandlerResult<OptionalResponse> {
+            return OptionalResponse{req.count};
+        });
+
+    auto stream = body_stream("");
+    auto head = make_head(HttpMethod::Get, "/openapi.json");
+    auto resp = router.dispatch(head, stream);
+
+    ASSERT_EQ(resp.status, 200);
+    // std::optional<int>/std::optional<bool> must inherit their element type,
+    // not the hardcoded "string" fallback.
+    EXPECT_NE(resp.body.find(R"("count":{"type":"integer"})"), std::string::npos);
+    EXPECT_NE(resp.body.find(R"("enabled":{"type":"boolean"})"), std::string::npos);
+    EXPECT_NE(resp.body.find(R"("label":{"type":"string"})"), std::string::npos);
+    EXPECT_EQ(resp.body.find(R"("count":{"type":"string"})"), std::string::npos);
+    EXPECT_EQ(resp.body.find(R"("enabled":{"type":"string"})"), std::string::npos);
+}
+
+TEST(WebRouter, DispatchIsThreadSafeForParallelConstCalls)
+{
+    Router router;
+    router.use([](RequestHead& /*head*/, ByteStream& /*stream*/, const AbortSignal& /*signal*/,
+                 Router::NextFn& next) -> RawResponse { return next(); });
+    router.get<EchoResponse>("/api/echo", [](const RequestHead& /*head*/) -> HandlerResult<EchoResponse> {
+        return EchoResponse{"ok"};
+    });
+    router.post<EchoRequest, EchoResponse>(
+        "/api/echo", [](const RequestHead& /*head*/, const EchoRequest& req) -> HandlerResult<EchoResponse> {
+            return EchoResponse{req.message};
+        });
+
+    constexpr int kThreads = 8;
+    constexpr int kDispatchPerThread = 250;
+    std::atomic<int> ok{0};
+    std::atomic<int> failures{0};
+    std::vector<std::thread> threads;
+    threads.reserve(kThreads);
+    for (int t = 0; t < kThreads; ++t) {
+        threads.emplace_back([&router, &ok, &failures] {
+            for (int i = 0; i < kDispatchPerThread; ++i) {
+                auto stream = body_stream(R"({"message":"parallel"})");
+                auto head = make_head(HttpMethod::Post, "/api/echo");
+                auto resp = router.dispatch(head, stream);
+                if (resp.status == 201 && resp.body == R"({"message":"parallel"})") ok.fetch_add(1, std::memory_order_relaxed);
+                else failures.fetch_add(1, std::memory_order_relaxed);
+
+                auto spec_stream = body_stream("");
+                auto spec_head = make_head(HttpMethod::Get, "/openapi.json");
+                auto spec_resp = router.dispatch(spec_head, spec_stream);
+                if (spec_resp.status == 200 && spec_resp.body.find(R"("openapi":"3.1.0")") != std::string::npos)
+                    ok.fetch_add(1, std::memory_order_relaxed);
+                else failures.fetch_add(1, std::memory_order_relaxed);
+            }
+        });
+    }
+    for (auto& th : threads) th.join();
+
+    EXPECT_EQ(failures.load(), 0);
+    EXPECT_EQ(ok.load(), kThreads * kDispatchPerThread * 2);
 }

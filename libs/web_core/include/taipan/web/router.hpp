@@ -163,7 +163,7 @@ template <typename T>
     if constexpr (std::is_same_v<U, std::string>) return "string";
     if constexpr (std::is_same_v<U, bool>) return "boolean";
     if constexpr (std::is_integral_v<U>) return "integer";
-    if constexpr (taipan::codec::reflect::is_optional<U>()) return "string";
+    if constexpr (taipan::codec::reflect::is_optional<U>()) return json_type_label<taipan::codec::reflect::mapped_type_t<U>>();
     if constexpr (taipan::codec::reflect::is_vector<U>()) return "array";
     return "object";
 }
@@ -206,7 +206,7 @@ template <typename T>
 class Router {
   public:
     using NextFn = std::move_only_function<RawResponse()>;
-    using Middleware = std::move_only_function<RawResponse(RequestHead&, ByteStream&, AbortSignal&, NextFn&)>;
+    using Middleware = std::move_only_function<RawResponse(RequestHead&, ByteStream&, AbortSignal&, NextFn&) const>;
 
     Router() = default;
 
@@ -303,8 +303,8 @@ class Router {
         std::string resp_schema;
     };
 
-    mutable std::vector<Route> routes_;
-    mutable std::vector<Middleware> middlewares_;
+    std::vector<Route> routes_;
+    std::vector<Middleware> middlewares_;
 
     void register_route(HttpMethod method, std::string pattern, int success_status,
                         std::function<RawResponse(RequestHead&, ByteStream&, AbortSignal&)> handler,
