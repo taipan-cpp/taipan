@@ -338,18 +338,18 @@ class Router {
         auto add_operation = [&](HttpMethod method, std::string_view pattern, int status,
                                  std::string_view req_schema, std::string_view resp_schema) {
             std::string method_key = http_method_name(method);
-            std::string op = R"({"operationId":")" +
-                             detail::sanitize_op_id(method_key + ":" + std::string{pattern}) + R"(","summary":)" +
-                             detail::quoted(method_key + " " + std::string{pattern}) + R"(,"responses":{)";
-            op += '"' + std::to_string(status) + R"(":{"description":")" +
-                  detail::status_description(status) + '"';
+            std::string op;
+            op.reserve(256);
+            op += "{\"operationId\":\"" + detail::sanitize_op_id(method_key + ":" + std::string{pattern}) +
+                  "\",\"summary\":" + detail::quoted(method_key + " " + std::string{pattern}) + ",\"responses\":{";
+            op += '"' + std::to_string(status) + "\":{\"description\":\"" + detail::status_description(status) + '"';
             if (!resp_schema.empty())
-                op += R"(,"content":{"application/json":{"schema":{"type":"object","properties":)" +
+                op += ",\"content\":{\"application/json\":{\"schema\":{\"type\":\"object\",\"properties\":{" +
                       std::string{resp_schema} + "}}}";
             op += "}}";
             if (method == HttpMethod::Post) {
-                op += R"(,"requestBody":{"content":{"application/json":{"schema":{"type":"object"";
-                if (!req_schema.empty()) op += R"(,"properties":)" + std::string{req_schema} + "}";
+                op += ",\"requestBody\":{\"content\":{\"application/json\":{\"schema\":{\"type\":\"object\"";
+                if (!req_schema.empty()) op += ",\"properties\":{" + std::string{req_schema} + "}";
                 op += "}}}}}";
             }
             op += "}";
@@ -360,7 +360,7 @@ class Router {
             add_operation(route.method, route.pattern, route.success_status, route.req_schema, route.resp_schema);
         add_operation(HttpMethod::Get, "/openapi.json", 200, std::string_view{}, std::string_view{});
 
-        std::string out = R"({"openapi":"3.1.0","info":{"title":"taipan::core","version":"0.1.0"},"paths":{)";
+        std::string out = "{\"openapi\":\"3.1.0\",\"info\":{\"title\":\"taipan::core\",\"version\":\"0.1.0\"},\"paths\":{";
         bool first_path = true;
         for (const auto& [path, operations] : paths) {
             if (!first_path) out += ',';
@@ -373,7 +373,7 @@ class Router {
                 first_op = false;
                 out += '"';
                 out += method_key;
-                out += R"(":)" + op_json;
+                out += "\":" + op_json;
             }
             out += "}";
         }

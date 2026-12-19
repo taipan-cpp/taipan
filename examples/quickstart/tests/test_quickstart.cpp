@@ -12,6 +12,8 @@
 #include "taipan/http1/server.hpp"
 #include "taipan/web/router.hpp"
 #include "taipan/codec/annotations.hpp"
+#include "taipan/codec/generator.hpp"
+#include "taipan/codec/json_lexer.hpp"
 
 #include <chrono>
 #include <cstdint>
@@ -26,6 +28,19 @@
 #include <unistd.h>
 
 namespace core = taipan::core;
+
+// --- streaming chunk source for taipan::codec::json_lex (1..3 byte chunks) ----
+
+[[nodiscard]] static auto chunked(std::string_view d) -> taipan::codec::Generator<std::span<const char>>
+{
+    std::size_t i = 0;
+    while (i < d.size()) {
+        std::size_t n = 1 + (i % 3);
+        if (i + n > d.size()) n = d.size() - i;
+        co_yield std::span<const char>{d.data() + i, n};
+        i += n;
+    }
+}
 
 // --- quickstart DTOs (mirrors examples/quickstart/main.cpp, namespace scope) ---
 
@@ -180,4 +195,14 @@ TEST_F(Quickstart, OpenapiJsonRouteIsGeneratedFromRegisteredRoutes)
     EXPECT_NE(body.find(R"("openapi":"3.1.0")"), std::string::npos) << body;
     EXPECT_NE(body.find(R"("/echo")"), std::string::npos) << body;
     EXPECT_NE(body.find(R"("POST")"), std::string::npos) << body;
+
+    // The spec body must be lexable as a JSON event stream (project lexer,
+    // no custom JSON parser in the test) and carry the reflected EchoResponse
+    // schema: "properties":{"message":{"type":"string"}}.
+    auto chunks = chunked(body);
+    auto lexed = taipan::codec::json_lex(chunks);
+    std::size_t events = 0;
+    for (auto&& e : lexed) ++events;
+    EXPECT_GT(events, 0U) << body;
+    EXPECT_NE(body.find("\"properties\":{\"message\":{\"type\":\"string\"}}"), std::string::npos) << body;
 }

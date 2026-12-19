@@ -109,15 +109,15 @@ target_link_libraries(my_app PRIVATE taipan::http1 taipan::core)   # taipan::cod
 `to_json<T>`, OpenAPI schema snippets) come alive exactly in the TUs that register concrete DTOs — the
 library itself stays buildable with any toolchain.
 
-## Contributing
+## Roadmap
 
-The Wave-5 I/O story is **half done on purpose**: `libs/io/epoll` (`EpollEngine`) is implemented and
-wired, but the `IoUringEngine` adapter (`liburing`, same `taipan::core::IoEngine` port contract) is a
-**`help wanted`** community slot — see `ROADMAP.md` (Branch A, Wave 5.1). If you have written an
-io_uring reactor before, that is the highest-leverage contribution right now: the coroutine awaitable
-surface, the HTTP/2 framer and the router are already in place and tested behind the port. Good first
-issues also include fuzz targets (`fuzz_json_stream`, `fuzz_http2_frame`) and the TS/Python client
-generator from `P2996` DTOs (Branch B).
+Wave 5 completes the zero-dependency I/O story in two tracked steps
+([ROADMAP.md](ROADMAP.md), Branch A): `libs/io/epoll` (`EpollEngine`) is implemented and
+wired behind the `taipan::core::IoEngine` port, and the `http2_raw` binary framer (Wave 5.2)
+runs on top of it. The two remaining Wave 5 items are the `IoUringEngine` adapter (`liburing`,
+same `IoEngine` port contract) and the C-ABI embed layer that exposes `taipan::core` routers
+and reflected DTOs to plain-C hosts. Both follow the same Red → Green → Refactor cycle as the
+earlier waves; per-item status lives in `ROADMAP.md`.
 
 ## License
 
