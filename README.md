@@ -5,6 +5,8 @@
 
 # taipan
 
+**Язык / Language:** [English](README.md) | [Русский](README.ru.md)
+
 **`taipan` v0.1** — a modular, zero-dependency web microframework for C++26:
 streaming JSON parsing on C++20 coroutines, static reflection (`P2996`) and
 structural annotations (`P3394`) for declarative DTO mapping, Fail-Fast
