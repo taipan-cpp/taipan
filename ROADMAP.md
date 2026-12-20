@@ -143,9 +143,19 @@ taipan (Foundation)
       (`.github/workflows/ci.yml`: `ubuntu:26.04`, `g++-16`, sterility check, build + `ctest`) and
       the Gemini-assisted PR review (`.github/workflows/ai-review.yml`) are live from this commit.
       Next: Habr article with live `g++-16` examples.
-- [x] **One codebase, three scales (`Local → Enterprise → Cloud`) — partially:** `CMakePresets.json`
-      profiles ready for v0.1; `examples/scalable_app` template (local / enterprise / cloud + Wasm
-      domain) and vcpkg/Conan recipes are next.
+- [x] **One codebase, three scales (`Local → Enterprise → Cloud`):** `CMakePresets.json`
+      profiles ready for v0.1; `examples/scalable_app` template shipped in this
+      commit — one sterile domain `include/scalable_app/domain.hpp`
+      (Fail-Fast annotated `OrderRequest` + `register_app_routes`) behind three
+      thin input adapters (Local `main_local.cpp` = single `Http1Server`,
+      Enterprise `main_enterprise.cpp` = `--host`/`--port` + SIGTERM/SIGINT
+      sigwait() graceful shutdown, Cloud `main_cloud.cpp` = thread-per-core
+      `SO_REUSEPORT` + one `EpollEngine` per worker), plus the
+      `tests/test_scalable_app.cpp` matrix over all three binaries
+      (201 / Fail-Fast 422 min_val-max_val-min_length-max_length / 200
+      /openapi.json / 400 / 404 / SIGTERM exit 0) run by
+      `ctest --test-dir build --output-on-failure --timeout 10`; vcpkg/Conan
+      recipes are next.
 - [ ] **Package managers, Observability and OpenAPI 3.1:** `vcpkg`/`Conan` recipes, W3C `traceparent`,
       Prometheus `/metrics`, TS/Python client generation from P2996, and the C++26 inbound half of
       the two-way OpenAPI bridge: `components/schemas` entries with `$ref` (shared DTO schemas instead

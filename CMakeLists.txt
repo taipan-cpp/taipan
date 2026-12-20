@@ -57,6 +57,10 @@ if(TAIPAN_BUILD_EXAMPLES AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/examples/techem
     add_subdirectory(examples/techempower)
 endif()
 
+if(TAIPAN_BUILD_EXAMPLES AND EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/examples/scalable_app/CMakeLists.txt")
+    add_subdirectory(examples/scalable_app)
+endif()
+
 # Правила установки/экспорта целей для подключения через FetchContent:
 # потребители делают find_package(taipan) или include() построенного
 # taipan-targets.cmake и линкуют taipan::codec / taipan::core /
