@@ -96,7 +96,7 @@ TEST(RealWorldCore, RegisterFailsFastOnAnnotatedDtoValidationBeforeUniqueness)
 TEST(RealWorldCore, LoginSucceedsWithValidCredentials)
 {
     auto users = fresh_users();
-    RegisterUserUseCase{users}.execute(dto::UserRegisterRequest{"alice", "alice@example.com", "secret"});
+    ASSERT_TRUE(RegisterUserUseCase{users}.execute(dto::UserRegisterRequest{"alice", "alice@example.com", "secret"}).has_value());
 
     LoginUserUseCase uc{users};
     auto r = uc.execute(dto::UserLoginRequest{"alice@example.com", "secret"});
@@ -108,7 +108,7 @@ TEST(RealWorldCore, LoginSucceedsWithValidCredentials)
 TEST(RealWorldCore, LoginRejectsUnknownEmailAndWrongPassword)
 {
     auto users = fresh_users();
-    RegisterUserUseCase{users}.execute(dto::UserRegisterRequest{"alice", "alice@example.com", "secret"});
+    ASSERT_TRUE(RegisterUserUseCase{users}.execute(dto::UserRegisterRequest{"alice", "alice@example.com", "secret"}).has_value());
 
     LoginUserUseCase uc{users};
     auto unknown = uc.execute(dto::UserLoginRequest{"nobody@example.com", "secret"});
