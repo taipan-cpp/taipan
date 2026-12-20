@@ -92,6 +92,49 @@ using namespace std::chrono_literals;
     return fd;
 }
 
+// --- resolve the kernel-assigned port BEFORE spawning SO_REUSEPORT workers -----
+// --port 0 means "pick any free port", but N independent workers must all bind
+// to the SAME non-zero port for the kernel to form one SO_REUSEPORT group and
+// for the announced "listening on 0.0.0.0:<port>" to be true for every worker.
+// A throwaway IPv4 TCP socket with SO_REUSEADDR binds 0.0.0.0:0, reads the
+// assigned port via getsockname and closes the probe socket; the workers then
+// bind to the resolved port with SO_REUSEPORT|SO_REUSEADDR.
+
+[[nodiscard]] inline auto resolve_ephemeral_port() -> std::uint16_t
+{
+    const int probe = ::socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (probe < 0)
+        throw std::runtime_error("cloud: probe socket() failed");
+
+    const int on = 1;
+    if (::setsockopt(probe, SOL_SOCKET, SO_REUSEADDR, &on, sizeof(on)) < 0) {
+        const int saved = errno;
+        ::close(probe);
+        throw std::runtime_error("cloud: probe setsockopt(SO_REUSEADDR) failed");
+    }
+
+    struct sockaddr_in addr {};
+    addr.sin_family = AF_INET;
+    addr.sin_port = 0;                            // let the kernel pick
+    addr.sin_addr.s_addr = INADDR_ANY;
+    if (::bind(probe, reinterpret_cast<struct sockaddr*>(&addr), sizeof(addr)) < 0) {
+        const int saved = errno;
+        ::close(probe);
+        throw std::runtime_error("cloud: probe bind(0.0.0.0:0) failed");
+    }
+
+    struct sockaddr_in bound {};
+    socklen_t bound_len = sizeof(bound);
+    std::uint16_t resolved = 0;
+    if (::getsockname(probe, reinterpret_cast<struct sockaddr*>(&bound), &bound_len) == 0)
+        resolved = static_cast<std::uint16_t>(::ntohs(bound.sin_port));
+    ::close(probe);
+
+    if (resolved == 0)
+        throw std::runtime_error("cloud: kernel assigned no ephemeral port");
+    return resolved;
+}
+
 // --- in-memory HTTP/1.1 head parse over the bytes already buffered --------------
 // (the epoll coroutine reads raw bytes; the router needs a RequestHead, so this
 // adapter slices the head out of the pending buffer — no extra recv here; the
@@ -352,6 +395,14 @@ int main(int argc, char* argv[])
     if (port < 0 || port > 65535) {
         std::fprintf(stderr, "scalable_app cloud: invalid port %d\n", port);
         return 1;
+    }
+    if (port == 0) {
+        try {
+            port = static_cast<int>(cloud::resolve_ephemeral_port());
+        } catch (const std::exception& e) {
+            std::fprintf(stderr, "scalable_app cloud: %s\n", e.what());
+            return 1;
+        }
     }
 
     // --- N workers, N = hardware_concurrency (fall back to 1) ---------------------

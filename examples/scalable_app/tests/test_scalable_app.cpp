@@ -234,6 +234,16 @@ class ScalableApp : public ::testing::TestWithParam<ServerConfig>
         reader_ = reader;                           // keep child's stdout alive until TearDown
         ASSERT_GT(port_, 0) << cfg.label << " did not announce its bound port: " << line;
 
+        // --port 0 must resolve to one real non-zero port that every worker
+        // binds to: the announcement line carries the resolved port and, for
+        // the SO_REUSEPORT cloud adapter, its worker count and marker.
+        if (cfg.label == "cloud") {
+            ASSERT_NE(line.find("0.0.0.0:" + std::to_string(port_)), std::string::npos)
+                << cfg.label << " announced no resolved 0.0.0.0:<port>: " << line;
+            ASSERT_NE(line.find("(SO_REUSEPORT)"), std::string::npos) << cfg.label << " line: " << line;
+            ASSERT_NE(line.find("worker(s)"), std::string::npos) << cfg.label << " line: " << line;
+        }
+
         // wait until the server accepts (loopback connect retry)
         const auto conn_deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
         bool connected = false;
