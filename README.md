@@ -34,13 +34,15 @@ int main(int argc, char* argv[]) {
 }
 ```
 
-The **v0.1** baseline passes **96/96 tests under ASan + UBSan**
+The **v0.1** baseline passes **102/102 tests under ASan + UBSan**
 (`cmake --preset default` then `ctest --test-dir build --output-on-failure --timeout 10`):
 `taipan::codec` (Wave 1), `taipan::core` + RealWorld domain (Wave 2),
 `taipan::http1` (Wave 3), `http2_nghttp2` (Wave 4), and — on top of the
 `IoEngine` port — the **`EpollEngine`** reactor (Wave 5.1) with the
 zero-dependency binary **`taipan::http2_raw`** framer and its **static HPACK**
-table (Wave 5.2, h2c E2E RealWorld, per-stream `RST_STREAM` on Fail-Fast).
+table (Wave 5.2, h2c E2E RealWorld, per-stream `RST_STREAM` on Fail-Fast), plus
+the **`examples/techempower`** thread-per-core TechEmpower acceptance suite
+(Wave 5.3 thread-per-core: 6 live-socket tests, 102/102 total).
 
 The sterile core (`taipan::codec`, `taipan::core`) knows nothing about OS
 sockets, epoll/io_uring or any particular HTTP version; concrete adapters
@@ -113,6 +115,24 @@ The same route runs unchanged on `taipan::http2_raw` (h2c, multiplexed streams,
 per-stream `RST_STREAM` on Fail-Fast, static HPACK) — only the server class in
 `main.cpp` changes.
 
+## Examples
+
+- **`examples/quickstart`** — the 30-line `POST /echo` + `GET /openapi.json`
+  walkthrough above (also runs unchanged on `taipan::http2_raw`).
+- **`examples/realworld`** — the RealWorld domain suite (Wave 2): register/login,
+  article CRUD with slug generation, Fail-Fast validation, chunked body round-trips
+  and the generated `/openapi.json` — 57/57 tests.
+- **`examples/techempower`** — thread-per-core TechEmpower benchmark server
+  (`SO_REUSEPORT` + one `EpollEngine` per worker, HTTP/1.1 keep-alive + pipelining,
+  dynamic `/json` body through P2996 `to_json`, literal `/plaintext` "Hello, World!",
+  mandatory `Server`/RFC-7231 `Date` headers, graceful SIGTERM shutdown across all
+  workers). Its acceptance suite spins the binary on a kernel-assigned port and drives
+  it with a raw loopback client: `/json` and `/plaintext` routes, header checks, the
+  `/nope` → 404 path, two pipelined GETs sliced out of one write by their
+  `Content-Length` values, and SIGTERM → exit 0. Local measurements on the v0.1
+  baseline (8 workers): **~431k RPS (`/plaintext`)**, **~426k RPS (`/json`)**,
+  median latency **p50 ~163 µs**, **p99 < 2 ms**. See [ROADMAP.md](ROADMAP.md) Step 1.
+
 ## Architecture: one codebase, three scales
 
 | Dimension | 1. Local (`Local / Edge`) | 2. Enterprise (`Enterprise / On-Premise`) | 3. Online (`Cloud / Highload`) |
@@ -137,7 +157,7 @@ cmake --preset default     # Debug, g++-16, -std=c++26 -freflection -fsanitize=a
 cmake --preset release     # Release, -std=c++26 -freflection -O3 -flto
 cmake --preset static-linux # Release, static libstdc++/libgcc for canned / enterprise Linux distributions
 cmake --build build -j
-ctest --test-dir build --output-on-failure --timeout 10   # 96/96 tests on the v0.1 baseline
+ctest --test-dir build --output-on-failure --timeout 10   # 102/102 tests on the v0.1 baseline
 ```
 
 Every test suite compiles and runs under ASan + UBSan (see `CTestCustom.cmake`
@@ -168,18 +188,23 @@ any toolchain.
 Wave 5 completes the zero-dependency I/O story ([ROADMAP.md](ROADMAP.md),
 Branch A). The shipped v0.1 part — `libs/io/epoll` (`EpollEngine` behind the
 `taipan::core::IoEngine` port) and `http2_raw` + static HPACK (Wave 5.2) on top
-of it — is done and covered by the 96/96 suite. The remaining Wave 5 steps,
-all tracked as GitHub issues (`help wanted` welcome):
+of it, plus the `examples/techempower` thread-per-core TechEmpower server and its
+6-test acceptance suite — is done and covered by the 102/102 suite. The remaining
+Wave 5 steps, all tracked as GitHub issues (`help wanted` welcome):
 
 - **Wave 5.3 — `IoUringEngine`** (`liburing`, same `IoEngine` port contract as `EpollEngine`);
 - **Wave 5.4 — embeddable C-ABI `libtenon`** exposing `taipan::core` routers and reflected DTOs to plain-C hosts;
 - **Wave 5.5 — symmetric client `taipan::client`** (HTTP/1.1, multiplexed HTTP/2, streaming SSE, Fail-Fast cut-off);
 - **Fuzzing:** `fuzz_json_stream` and `fuzz_http2_frame` under `libFuzzer` as a nightly CI job;
-- **Benchmarks:** `HTTP Arena` → `TechEmpower` (`plaintext`, `json`, non-blocking `libpq`);
+- **Benchmarks:** `HTTP Arena` → `TechEmpower` — the `examples/techempower` acceptance suite
+  (`/json`, `/plaintext`, headers, 404 path, one-write pipelining, SIGTERM exit 0) is done;
+  non-blocking `libpq` and the TechEmpower PR are next;
 - **Cross-platform `IoEngine` adapters:** `taipan::io::kqueue` (macOS/BSD) and `taipan::io::iocp` (Windows).
 
-`deps/` stays until Wave 5.3 closes — the temporary `http2_nghttp2` module
-still needs it. Per-item status and the Branch B/C/D trees live in `ROADMAP.md`.
+The `http2_nghttp2` intermediate bridge was removed in Wave 5.2 once the
+zero-dependency `http2_raw` framer took over the h2c E2E RealWorld path; the
+temporary `deps/` checkout went with it. Per-item status and the Branch B/C/D
+trees live in `ROADMAP.md`.
 
 ## License
 
